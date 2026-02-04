@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rewrite 対応可能時間</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+  <iframe
+    id="gas-app"
+    src="https://script.google.com/macros/s/AKfycbwz2GShqSo1f8quoH0w69f8vsSvvgEBMPS_LOsGyBTMBrqQ6toJ4dO5QVjUqEhpemL7Rw/exec"
+    allow="fullscreen">
+  </iframe>
+  <script>
+    // URLパラメータをiFrameに引き継ぐ
+    var params = window.location.search;
+    if (params) {
+      var iframe = document.getElementById('gas-app');
+      iframe.src = iframe.src + params;
+    }
+  </script>
+</body>
+</html>
