@@ -185,7 +185,7 @@ svg { display: block; }
 .day-head .count { display: block; font-size: 11px; color: var(--primary); height: 16px; }
 .day-head.is-today .dow { color: var(--primary); }
 .day-head.is-today .num { background: var(--primary); color: #fff; }
-.day-head.is-none .num { color: var(--text-3); }
+.day-head.is-none:not(.is-today) .num { color: var(--text-3); }
 .day-head.is-none .count { color: var(--text-3); }
 .day-head.is-out .num, .day-head.is-out .dow { color: #b8bbbe; }
 
