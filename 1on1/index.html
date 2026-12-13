@@ -1,22 +1,1283 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>越田敦也 | オンライン 1on1</title>
-  <meta name="description" content="越田敦也とのオンライン 1on1（60分・Google Meet）。空いている時間から選んで予約できます。">
-  <meta name="robots" content="noindex">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #f8fafd; }
-    iframe { width: 100%; height: 100%; border: none; display: block; }
-  </style>
+<!-- 自動で書き出したもの。直すのは rewrite-gas-apps の availability/oneOnOne.html → npm run build:1on1 -->
+<script>window.ONE_ON_ONE_API = "https://script.google.com/macros/s/AKfycbwz2GShqSo1f8quoH0w69f8vsSvvgEBMPS_LOsGyBTMBrqQ6toJ4dO5QVjUqEhpemL7Rw/exec";</script>
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<title>越田敦也 | オンライン 1on1</title>
+<meta name="description" content="越田敦也とのオンライン 1on1（60分・Google Meet）。空いている時間から選んで予約できます。">
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 書体は後から当てる（読み込みを待って画面が白いままにならないように） -->
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+:root {
+  --bg: #f8fafd;
+  --surface: #ffffff;
+  --primary: #0b57d0;
+  --primary-hover: #0842a0;
+  --primary-container: #d3e3fd;
+  --on-primary-container: #041e49;
+  --text: #1f1f1f;
+  --text-2: #444746;
+  --text-3: #747775;
+  --line: #dde3ea;
+  --line-strong: #c4c7c5;
+  --closed: #f1f3f4;
+  --closed-stripe: #e8eaed;
+  --now: #ea4335;
+  --error: #b3261e;
+  --error-container: #f9dedc;
+  --success: #146c2e;
+  --success-container: #c4eed0;
+  --hour: 48px;
+  --gutter: 64px;
+  --radius-card: 24px;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --font: Roboto, "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+button { font: inherit; color: inherit; }
+svg { display: block; }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- 共通の部品 ---------- */
+.icon-btn {
+  width: 40px; height: 40px; border-radius: 50%; border: 0; background: transparent;
+  display: inline-grid; place-items: center; cursor: pointer; color: var(--text-2);
+  transition: background .15s;
+}
+.icon-btn:hover { background: rgba(68, 71, 70, .08); }
+.icon-btn:active { background: rgba(68, 71, 70, .12); }
+.icon-btn:disabled { color: #c4c7c5; cursor: default; background: transparent; }
+.icon-btn svg { width: 24px; height: 24px; fill: currentColor; }
+.btn-outline {
+  height: 40px; padding: 0 20px; border-radius: 20px; border: 1px solid var(--line-strong);
+  background: var(--surface); cursor: pointer; font-weight: 500; color: var(--text);
+  transition: background .15s;
+}
+.btn-outline:hover { background: #f2f6fc; }
+.btn-filled {
+  height: 40px; padding: 0 24px; border-radius: 20px; border: 0; background: var(--primary);
+  color: #fff; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+  transition: background .15s, box-shadow .15s;
+}
+.btn-filled:hover { background: var(--primary-hover); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.btn-filled:disabled { background: #e3e3e3; color: #8e918f; box-shadow: none; cursor: default; }
+.btn-text {
+  height: 40px; padding: 0 16px; border-radius: 20px; border: 0; background: transparent;
+  color: var(--primary); font-weight: 500; cursor: pointer;
+}
+.btn-text:hover { background: rgba(11, 87, 208, .08); }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.spinner {
+  width: 18px; height: 18px; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- 画面の骨組み（PC） ---------- */
+.app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.topbar {
+  flex: none; height: 64px; display: flex; align-items: center; gap: 8px; padding: 8px 16px 8px 20px;
+}
+.brand { display: flex; align-items: center; gap: 12px; min-width: 248px; }
+.avatar {
+  width: 40px; height: 40px; border-radius: 50%; flex: none;
+  background: linear-gradient(135deg, #4285f4, #0b57d0); color: #fff;
+  display: grid; place-items: center; font-weight: 500; font-size: 17px;
+}
+.brand-text { line-height: 1.25; }
+.brand-host { font-size: 13px; color: var(--text-2); }
+.brand-kind { font-size: 18px; font-weight: 500; letter-spacing: .01em; }
+.nav { display: flex; align-items: center; gap: 4px; }
+.nav .btn-outline { margin-right: 12px; }
+.range { margin: 0 0 0 12px; font-size: 22px; font-weight: 400; white-space: nowrap; }
+.topbar-end { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 13px; }
+.tz-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 16px; background: #e9eef6; }
+.tz-pill svg { width: 16px; height: 16px; fill: currentColor; }
+
+.body { flex: 1; min-height: 0; display: flex; gap: 0; padding: 0 16px 16px 0; }
+.side { flex: none; width: 272px; padding: 8px 12px 16px 20px; overflow-y: auto; }
+.main {
+  flex: 1; min-width: 0; background: var(--surface); border-radius: var(--radius-card);
+  display: flex; flex-direction: column; overflow: hidden; position: relative;
+}
+
+/* 左の説明 */
+.facts { list-style: none; margin: 4px 0 20px; padding: 0; display: grid; gap: 14px; }
+.facts li { display: grid; grid-template-columns: 24px 1fr; gap: 14px; align-items: start; color: var(--text); }
+.facts svg { width: 20px; height: 20px; fill: var(--text-2); margin-top: 1px; }
+.facts small { display: block; color: var(--text-3); font-size: 12px; margin-top: 2px; }
+.soonest {
+  width: 100%; text-align: left; border: 0; cursor: pointer; padding: 14px 16px; border-radius: 16px;
+  background: var(--primary-container); color: var(--on-primary-container); margin-bottom: 24px;
+  transition: filter .15s;
+}
+.soonest:hover { filter: brightness(.97); }
+.soonest-label { font-size: 12px; color: #2d4a7a; }
+.soonest-when { font-size: 15px; font-weight: 500; margin-top: 2px; }
+.side-hint { font-size: 13px; color: var(--text-2); margin: 0 0 20px; }
+.legend { display: flex; gap: 16px; font-size: 12px; color: var(--text-2); margin-top: 20px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+.legend .l-open { background: #fff; box-shadow: inset 0 0 0 1px #a8c7fa; }
+.legend .l-closed { background: repeating-linear-gradient(-45deg, var(--closed) 0 4px, var(--closed-stripe) 4px 6px); box-shadow: inset 0 0 0 1px var(--line); }
+
+/* 小さな月カレンダー */
+.mini { user-select: none; }
+.mini-head { display: flex; align-items: center; justify-content: space-between; padding: 0 0 4px 8px; }
+.mini-title { font-size: 14px; font-weight: 500; }
+.mini-head .icon-btn { width: 32px; height: 32px; }
+.mini-head .icon-btn svg { width: 20px; height: 20px; }
+.mini-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; }
+.mini-dow { font-size: 11px; color: var(--text-3); text-align: center; height: 24px; line-height: 24px; }
+.mini-row { display: contents; }
+.mini-day {
+  position: relative; height: 32px; border: 0; background: transparent; cursor: pointer;
+  font-size: 12px; display: grid; place-items: center; color: var(--text); padding: 0;
+}
+.mini-day span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; transition: background .15s; }
+.mini-day:hover:not(:disabled) span { background: rgba(68,71,70,.08); }
+.mini-day.is-other { color: var(--text-3); }
+.mini-day:disabled { color: #b8bbbe; cursor: default; }
+.mini-day.has-open span { font-weight: 500; }
+.mini-day.has-open::after {
+  content: ""; position: absolute; bottom: 1px; left: 50%; width: 4px; height: 4px; margin-left: -2px;
+  border-radius: 50%; background: var(--primary);
+}
+.mini-day.in-week { background: var(--primary-container); }
+.mini-day.in-week.week-first { border-radius: 16px 0 0 16px; }
+.mini-day.in-week.week-last { border-radius: 0 16px 16px 0; }
+.mini-day.is-today span { background: var(--primary) !important; color: #fff; font-weight: 500; }
+.mini-day.is-today::after { background: #fff; }
+
+/* ---------- 週の表 ---------- */
+.week-head {
+  flex: none; display: grid; grid-template-columns: var(--gutter) repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line); padding-top: 12px; position: relative; z-index: 2; background: var(--surface);
+}
+.gutter-head { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; font-size: 10px; color: var(--text-3); }
+.day-head { text-align: center; padding-bottom: 8px; position: relative; }
+.day-head::after { content: ""; position: absolute; left: 0; bottom: 0; height: 12px; border-left: 1px solid var(--line); }
+.day-head .dow { display: block; font-size: 11px; font-weight: 500; color: var(--text-2); letter-spacing: .04em; }
+.day-head .num {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  font-size: 24px; color: var(--text); margin-top: 2px;
+}
+.day-head .count { display: block; font-size: 11px; color: var(--primary); height: 16px; }
+.day-head.is-today .dow { color: var(--primary); }
+.day-head.is-today .num { background: var(--primary); color: #fff; }
+.day-head.is-none .num { color: var(--text-3); }
+.day-head.is-none .count { color: var(--text-3); }
+.day-head.is-out .num, .day-head.is-out .dow { color: #b8bbbe; }
+
+.week-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; position: relative; scroll-behavior: smooth; }
+.week-grid {
+  display: grid; grid-template-columns: var(--gutter) repeat(7, minmax(0, 1fr));
+  position: relative; padding: 10px 0 16px;
+}
+.gutter { position: relative; }
+.gutter span {
+  position: absolute; right: 10px; transform: translateY(-50%); font-size: 11px; color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.col {
+  position: relative; border-left: 1px solid var(--line);
+  background: repeating-linear-gradient(-45deg, #eceef1 0 6px, #f4f5f7 6px 9px);
+}
+.col.is-out { background: repeating-linear-gradient(-45deg, #eceef0 0 6px, #f1f3f4 6px 9px); }
+.win {
+  position: absolute; left: 0; right: 0; background: #fff;
+  box-shadow: inset 3px 0 0 #7cacf8, inset 0 1px 0 #d3e3fd, inset 0 -1px 0 #d3e3fd;
+  animation: fade .25s var(--ease);
+}
+.lines {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+  background-size: 100% var(--hour);
+}
+.slot {
+  position: absolute; left: 0; right: 0; border: 0; padding: 0; margin: 0; background: transparent;
+  cursor: pointer; z-index: 2; border-radius: 0;
+}
+.slot:focus-visible { outline: none; }
+.ghost, .picked {
+  position: absolute; left: 4px; right: 6px; border-radius: 8px; z-index: 3; pointer-events: none;
+  padding: 4px 8px; overflow: hidden; font-size: 12px; line-height: 1.35;
+}
+.ghost {
+  background: rgba(211, 227, 253, .85); color: var(--on-primary-container);
+  box-shadow: inset 0 0 0 1.5px var(--primary);
+  animation: pop .12s var(--ease);
+}
+.ghost .g-time { font-weight: 500; }
+.ghost .g-hint { color: #2d4a7a; }
+.picked {
+  background: var(--primary); color: #fff; z-index: 4;
+  box-shadow: 0 1px 3px rgba(0,0,0,.3), 0 4px 8px 3px rgba(0,0,0,.15);
+  animation: pop .18s var(--ease);
+}
+.picked b { display: block; font-weight: 500; font-size: 13px; }
+.now-line { position: absolute; left: -1px; right: 0; height: 2px; background: var(--now); z-index: 5; pointer-events: none; }
+.now-line::before {
+  content: ""; position: absolute; left: -6px; top: -5px; width: 12px; height: 12px; border-radius: 50%; background: var(--now);
+}
+.col.flash .win { animation: flash 1.2s var(--ease); }
+@keyframes flash { 0%, 40% { background: var(--primary-container); } 100% { background: #fff; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+
+.week-empty {
+  position: absolute; left: var(--gutter); right: 0; top: 50%; transform: translateY(-50%);
+  display: flex; justify-content: center; pointer-events: none; z-index: 6;
+}
+.week-empty-card {
+  pointer-events: auto; background: var(--surface); border-radius: 16px; padding: 20px 24px; text-align: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,.15), 0 4px 12px rgba(0,0,0,.08); max-width: 320px;
+}
+.week-empty-card p { margin: 0 0 12px; color: var(--text-2); }
+
+/* 読み込み中 */
+.skeleton .col { background: #fff; }
+.skeleton .win { background: linear-gradient(90deg, #f1f3f4 0%, #e8eaed 50%, #f1f3f4 100%); background-size: 200% 100%; animation: shimmer 1.4s infinite linear; box-shadow: none; border-radius: 8px; left: 6px; right: 6px; }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+
+/* ---------- 入力の吹き出し（PC）／下からのシート（スマホ） ---------- */
+.scrim { position: fixed; inset: 0; z-index: 40; background: transparent; }
+.scrim.dim { background: rgba(0,0,0,.32); animation: fade .2s var(--ease); }
+.sheet {
+  position: fixed; z-index: 50; background: var(--surface); color: var(--text);
+  border-radius: 24px; width: 420px; max-width: calc(100vw - 32px);
+  box-shadow: 0 4px 8px 3px rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3);
+  animation: pop .18s var(--ease); transform-origin: left center;
+  display: flex; flex-direction: column; max-height: calc(100vh - 32px);
+}
+.sheet-bar { display: flex; justify-content: flex-end; padding: 8px 8px 0; flex: none; }
+.sheet-grip { display: none; }
+.sheet-scroll { overflow-y: auto; padding: 0 24px 20px; }
+.when { display: grid; grid-template-columns: 20px 1fr; gap: 16px; margin: -4px 0 20px; }
+.when-dot { width: 16px; height: 16px; border-radius: 4px; background: var(--primary); margin-top: 6px; }
+.when-main { font-size: 22px; line-height: 1.3; margin: 0; font-weight: 400; }
+.when-sub { color: var(--text-2); margin-top: 2px; }
+.when-sub .sep { margin: 0 6px; color: var(--text-3); }
+
+.field { margin-bottom: 16px; position: relative; }
+.field label { display: flex; align-items: baseline; gap: 6px; font-size: 13px; font-weight: 500; color: var(--text-2); margin-bottom: 6px; }
+.field .opt { font-weight: 400; color: var(--text-3); font-size: 12px; }
+.field input, .field textarea {
+  width: 100%; font: inherit; font-size: 16px; color: var(--text);
+  border: 1px solid var(--line-strong); border-radius: 8px; padding: 11px 14px; background: #fff;
+  transition: border-color .15s, box-shadow .15s; -webkit-appearance: none; appearance: none;
+}
+.field textarea { resize: vertical; min-height: 84px; line-height: 1.6; }
+.field input:hover, .field textarea:hover { border-color: var(--text-2); }
+.field input:focus, .field textarea:focus { outline: none; border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.field.has-error input, .field.has-error textarea { border-color: var(--error); box-shadow: inset 0 0 0 1px var(--error); }
+.help { font-size: 12px; color: var(--text-3); margin: 6px 2px 0; }
+.err { font-size: 12px; color: var(--error); margin: 6px 2px 0; display: none; }
+.field.has-error .err { display: block; }
+.field.has-error .help { display: none; }
+.hp { position: absolute !important; left: -9999px !important; width: 1px; height: 1px; opacity: 0; }
+.form-error {
+  display: none; background: var(--error-container); color: #410e0b; border-radius: 12px;
+  padding: 10px 14px; font-size: 13px; margin-bottom: 12px;
+}
+.form-error.show { display: block; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+
+/* ---------- 完了 ---------- */
+.done-wrap { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 24px; background: rgba(0,0,0,.32); animation: fade .2s var(--ease); }
+.done-card {
+  width: min(440px, 100%); background: var(--surface); border-radius: 28px; padding: 32px 28px 24px; text-align: center;
+  box-shadow: 0 8px 12px 6px rgba(0,0,0,.15), 0 4px 4px rgba(0,0,0,.3);
+  animation: pop .25s var(--ease);
+}
+.done-icon { width: 64px; height: 64px; border-radius: 50%; background: var(--success-container); display: grid; place-items: center; margin: 0 auto 16px; }
+.done-icon svg { width: 36px; height: 36px; }
+.done-icon path { fill: none; stroke: var(--success); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 30; stroke-dashoffset: 30; animation: draw .45s .15s var(--ease) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.done-card h2 { font-size: 24px; font-weight: 400; margin: 0 0 6px; }
+.done-when { font-size: 16px; color: var(--text); margin: 0 0 20px; }
+.meet {
+  display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px 12px 12px 16px;
+  border: 1px solid var(--line); border-radius: 16px; margin-bottom: 16px;
+}
+.meet-icon { width: 36px; height: 36px; border-radius: 10px; background: #e6f4ea; display: grid; place-items: center; flex: none; }
+.meet-icon svg { width: 22px; height: 22px; fill: #188038; }
+.meet-body { flex: 1; min-width: 0; }
+.meet-label { font-size: 12px; color: var(--text-3); }
+.meet a { color: var(--primary); text-decoration: none; font-weight: 500; word-break: break-all; }
+.meet a:hover { text-decoration: underline; }
+.meet .icon-btn { flex: none; }
+.done-note { font-size: 13px; color: var(--text-2); margin: 0 0 24px; line-height: 1.7; word-break: auto-phrase; text-wrap: pretty; }
+.done-note b { font-weight: 500; color: var(--text); word-break: break-all; }
+.done-actions { display: flex; justify-content: center; }
+
+/* ---------- お知らせ（下の黒い帯） ---------- */
+.snackbar {
+  position: fixed; left: 24px; bottom: 24px; z-index: 70; max-width: min(560px, calc(100vw - 48px));
+  background: #303030; color: #f2f2f2; border-radius: 8px; padding: 14px 16px; font-size: 14px;
+  box-shadow: 0 4px 8px 3px rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3);
+  transform: translateY(16px); opacity: 0; pointer-events: none; transition: transform .2s var(--ease), opacity .2s;
+}
+.snackbar.show { transform: none; opacity: 1; }
+
+/* ---------- スマホ ---------- */
+.agenda { display: none; }
+
+@media (max-width: 1099px) {
+  .side { display: none; }
+  .body { padding-left: 16px; }
+  .brand { min-width: 0; }
+}
+
+@media (max-width: 719px) {
+  .topbar, .week { display: none !important; }
+  .body { padding: 0; }
+  .main { border-radius: 0; background: var(--bg); overflow-y: auto; }
+  .agenda { display: block; padding-bottom: 32px; }
+  .m-head { display: flex; align-items: center; gap: 12px; padding: 20px 20px 8px; }
+  .m-head .avatar { width: 44px; height: 44px; }
+  .m-host { font-size: 13px; color: var(--text-2); }
+  .m-kind { font-size: 22px; font-weight: 500; line-height: 1.25; }
+  .m-facts { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 20px 4px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px;
+    border: 1px solid var(--line-strong); background: var(--surface); font-size: 13px; color: var(--text-2);
+  }
+  .chip svg { width: 16px; height: 16px; fill: currentColor; }
+  .m-card { background: var(--surface); margin: 16px 12px 0; border-radius: 24px; padding: 16px 0 8px; }
+  .m-month { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 8px 20px; }
+  .m-month h2 { margin: 0; font-size: 18px; font-weight: 500; }
+  .strip {
+    display: flex; gap: 4px; overflow-x: auto; padding: 4px 16px 12px; scroll-snap-type: x proximity;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .strip::-webkit-scrollbar { display: none; }
+  .d {
+    flex: none; width: 52px; height: 76px; border-radius: 26px; border: 0; background: transparent; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; scroll-snap-align: start;
+    transition: background .15s;
+  }
+  .d .dow { font-size: 12px; color: var(--text-2); }
+  .d .num { font-size: 20px; font-weight: 500; }
+  .d .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--primary); }
+  .d.is-none { cursor: default; }
+  .d.is-none .num, .d.is-none .dow { color: #b8bbbe; }
+  .d.is-none .dot { background: transparent; }
+  .d.is-today:not(.is-sel) .num { color: var(--primary); }
+  .d.is-sel { background: var(--primary); }
+  .d.is-sel .dow, .d.is-sel .num { color: #fff; }
+  .d.is-sel .dot { background: #fff; }
+  .m-day { display: flex; align-items: baseline; justify-content: space-between; padding: 16px 20px 4px; border-top: 1px solid var(--line); }
+  .m-day h3 { margin: 0; font-size: 16px; font-weight: 500; }
+  .m-day span { font-size: 13px; color: var(--text-3); }
+  .group { padding: 12px 20px 4px; }
+  .group h4 { margin: 0 0 10px; font-size: 12px; font-weight: 500; color: var(--text-3); letter-spacing: .04em; }
+  .times { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .t {
+    height: 48px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface);
+    font-size: 16px; font-weight: 500; color: var(--primary); cursor: pointer; font-variant-numeric: tabular-nums;
+    transition: background .15s, border-color .15s;
+  }
+  .t:active { background: #f2f6fc; }
+  .t.is-sel { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .m-empty { padding: 24px 20px 16px; text-align: center; color: var(--text-2); }
+  .m-empty p { margin: 0 0 12px; }
+  .m-skel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px 20px; }
+  .m-skel i { height: 48px; border-radius: 12px; background: linear-gradient(90deg, #f1f3f4 0%, #e8eaed 50%, #f1f3f4 100%); background-size: 200% 100%; animation: shimmer 1.4s infinite linear; }
+
+  .sheet {
+    left: 0 !important; right: 0; bottom: 0; top: auto !important; width: 100%; max-width: none;
+    border-radius: 28px 28px 0 0; max-height: 92vh; max-height: 92dvh;
+    animation: slideup .28s var(--ease); transform-origin: center bottom;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .sheet-bar { justify-content: space-between; align-items: center; padding: 8px 8px 0 16px; position: relative; }
+  .sheet-grip { display: block; position: absolute; left: 50%; top: 8px; width: 32px; height: 4px; margin-left: -16px; border-radius: 2px; background: #c4c7c5; }
+  .sheet-scroll { padding: 0 20px 16px; }
+  .when-main { font-size: 20px; }
+  .actions { position: sticky; bottom: 0; background: var(--surface); padding: 12px 0 4px; margin: 0 -4px; }
+  .actions .btn-filled { flex: 1; justify-content: center; height: 48px; border-radius: 24px; font-size: 15px; }
+  .actions .btn-text { height: 48px; }
+  .snackbar { left: 12px; right: 12px; bottom: 16px; max-width: none; }
+  .done-card { padding: 28px 20px 20px; }
+}
+@keyframes slideup { from { transform: translateY(100%); } to { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+</style>
 </head>
 <body>
-  <iframe
-    title="オンライン 1on1 の予約"
-    src="https://script.google.com/macros/s/AKfycbwz2GShqSo1f8quoH0w69f8vsSvvgEBMPS_LOsGyBTMBrqQ6toJ4dO5QVjUqEhpemL7Rw/exec?page=1on1"
-    allow="clipboard-write; fullscreen">
-  </iframe>
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="avatar" aria-hidden="true">越</div>
+      <div class="brand-text">
+        <div class="brand-host">越田敦也</div>
+        <div class="brand-kind">オンライン 1on1</div>
+      </div>
+    </div>
+    <div class="nav">
+      <button class="btn-outline" id="todayBtn" type="button">今日</button>
+      <button class="icon-btn" id="prevBtn" type="button" aria-label="前の週"><svg viewBox="0 0 24 24"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg></button>
+      <button class="icon-btn" id="nextBtn" type="button" aria-label="次の週"><svg viewBox="0 0 24 24"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></button>
+      <h2 class="range" id="rangeLabel" aria-live="polite"></h2>
+    </div>
+    <div class="topbar-end">
+      <span class="tz-pill"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>日本時間</span>
+    </div>
+  </header>
+
+  <div class="body">
+    <aside class="side" aria-label="1on1 について">
+      <ul class="facts">
+        <li><svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg><div>60分</div></li>
+        <li><svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg><div>Google Meet<small>予約するとURLが届きます</small></div></li>
+        <li><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg><div>日本時間（GMT+09:00）</div></li>
+      </ul>
+      <button class="soonest" id="soonest" type="button" hidden>
+        <div class="soonest-label">いちばん早い空き</div>
+        <div class="soonest-when" id="soonestWhen"></div>
+      </button>
+      <p class="side-hint">白い時間帯から、始めたい時刻を選んでください。</p>
+      <section class="mini" id="mini" aria-label="月の表"></section>
+      <div class="legend"><span><i class="l-open"></i>選べる</span><span><i class="l-closed"></i>選べない</span></div>
+    </aside>
+
+    <main class="main" id="main">
+      <div class="week" id="week" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+        <div class="week-head" id="weekHead"></div>
+        <div class="week-scroll" id="weekScroll"><div class="week-grid" id="weekGrid"></div></div>
+      </div>
+      <div class="agenda" id="agenda"></div>
+    </main>
+  </div>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="whenMain" hidden>
+  <div class="sheet-bar">
+    <span class="sheet-grip" aria-hidden="true"></span>
+    <span></span>
+    <button class="icon-btn" type="button" data-close aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+  </div>
+  <div class="sheet-scroll">
+    <div class="when">
+      <span class="when-dot" aria-hidden="true"></span>
+      <div>
+        <h2 class="when-main" id="whenMain"></h2>
+        <div class="when-sub" id="whenSub"></div>
+      </div>
+    </div>
+    <form id="form" novalidate autocomplete="on">
+      <div class="field" data-field="name">
+        <label for="f-name">お名前</label>
+        <input id="f-name" name="name" type="text" autocomplete="name" maxlength="50" required>
+        <p class="err" id="e-name"></p>
+      </div>
+      <div class="field" data-field="email">
+        <label for="f-email">メールアドレス</label>
+        <input id="f-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="254" required>
+        <p class="help">ここに Google カレンダーの招待が届きます</p>
+        <p class="err" id="e-email"></p>
+      </div>
+      <div class="field" data-field="org">
+        <label for="f-org">所属<span class="opt">任意</span></label>
+        <input id="f-org" name="org" type="text" autocomplete="organization" maxlength="80">
+        <p class="err" id="e-org"></p>
+      </div>
+      <div class="field" data-field="topic">
+        <label for="f-topic">話したいこと<span class="opt">任意</span></label>
+        <textarea id="f-topic" name="topic" rows="3" maxlength="1000" placeholder="先に知っておいてほしいことがあれば"></textarea>
+        <p class="err" id="e-topic"></p>
+      </div>
+      <input class="hp" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="form-error" id="formError" role="alert"></div>
+      <div class="actions">
+        <button type="button" class="btn-text" data-close>やめる</button>
+        <button type="submit" class="btn-filled" id="submitBtn">予約を確定する</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="done-wrap" id="done" role="dialog" aria-modal="true" aria-labelledby="doneTitle" hidden>
+  <div class="done-card">
+    <div class="done-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h2 id="doneTitle">予約が確定しました</h2>
+    <p class="done-when" id="doneWhen"></p>
+    <div class="meet" id="meetRow">
+      <span class="meet-icon"><svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg></span>
+      <div class="meet-body">
+        <div class="meet-label">Google Meet</div>
+        <a id="meetLink" href="#" target="_blank" rel="noopener"></a>
+      </div>
+      <button class="icon-btn" type="button" id="copyBtn" aria-label="URLをコピー"><svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg></button>
+    </div>
+    <p class="done-note" id="doneNote"></p>
+    <div class="done-actions"><button class="btn-filled" type="button" id="doneClose">閉じる</button></div>
+  </div>
+</div>
+
+<div class="snackbar" id="snackbar" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- 定数 ----------
+  var JST = 9 * 60 * 60 * 1000;
+  var DAY = 24 * 60 * 60 * 1000;
+  var MIN = 60 * 1000;
+  var DURATION = 60;           // 分
+  var GRID_START = 7 * 60;     // 7:00
+  var GRID_END = 22 * 60;      // 22:00
+  var HOUR_PX = 48;
+  var DOW = ['日', '月', '火', '水', '木', '金', '土'];
+  var EMAIL_RE = /^[^\s@<>(),;:"\[\]]+@[^\s@<>(),;:"\[\]]+\.[a-z]{2,}$/i;
+  var REFRESH_AFTER = 30 * 1000;
+  var ICON_LEFT = '<svg viewBox="0 0 24 24"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>';
+  var ICON_RIGHT = '<svg viewBox="0 0 24 24"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>';
+  var ICON_CLOCK = '<svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>';
+  var ICON_VIDEO = '<svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>';
+  var ICON_GLOBE = '<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>';
+
+  // ---------- 日付（すべて日本時間で考える） ----------
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function parts(ms) {
+    var d = new Date(ms + JST);
+    return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes(), dow: d.getUTCDay() };
+  }
+  function keyOf(ms) { var p = parts(ms); return p.y + '-' + pad(p.m) + '-' + pad(p.d); }
+  function msOfKey(key) { var a = key.split('-'); return Date.UTC(+a[0], +a[1] - 1, +a[2]) - JST; }
+  function addDays(key, n) { return keyOf(msOfKey(key) + n * DAY + 12 * 60 * MIN); }
+  function weekStartOf(key) { return addDays(key, -parts(msOfKey(key)).dow); }
+  function minuteOfDay(ms) { var p = parts(ms); return p.h * 60 + p.mi; }
+  function hm(ms) { var p = parts(ms); return p.h + ':' + pad(p.mi); }
+  function dayLabel(key) { var p = parts(msOfKey(key)); return p.m + '月' + p.d + '日（' + DOW[p.dow] + '）'; }
+  function rangeText(ms) { return hm(ms) + ' – ' + hm(ms + DURATION * MIN); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  // ---------- 状態 ----------
+  var S = {
+    phase: 'loading',     // loading | ready | error
+    slots: [],            // 開始時刻（ms）の昇順
+    iso: {},              // ms -> サーバーが返した ISO 文字列（そのまま送り返す）
+    byDay: {},            // 'YYYY-MM-DD' -> [ms]
+    nowMs: Date.now(),
+    clockOffset: 0,
+    todayKey: keyOf(Date.now()),
+    lastKey: addDays(keyOf(Date.now()), 30),
+    weekKey: null,
+    dayKey: null,
+    miniMonth: null,      // { y, m }
+    selected: null,       // ms
+    submitting: false,
+    lastFetch: 0,
+    scrollPending: true
+  };
+  var mqMobile = window.matchMedia('(max-width: 719px)');
+  function isMobile() { return mqMobile.matches; }
+  function now() { return Date.now() + S.clockOffset; }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var el = {
+    range: $('rangeLabel'), today: $('todayBtn'), prev: $('prevBtn'), next: $('nextBtn'),
+    weekHead: $('weekHead'), weekGrid: $('weekGrid'), weekScroll: $('weekScroll'),
+    agenda: $('agenda'), mini: $('mini'), soonest: $('soonest'), soonestWhen: $('soonestWhen'),
+    sheet: $('sheet'), scrim: $('scrim'), form: $('form'), whenMain: $('whenMain'), whenSub: $('whenSub'),
+    formError: $('formError'), submit: $('submitBtn'),
+    done: $('done'), doneWhen: $('doneWhen'), doneNote: $('doneNote'), meetRow: $('meetRow'), meetLink: $('meetLink'),
+    copy: $('copyBtn'), doneClose: $('doneClose'), snackbar: $('snackbar')
+  };
+
+  // ---------- サーバー呼び出し ----------
+  // GitHub Pages に置いた版では window.ONE_ON_ONE_API に GAS の URL が入る（tools/1on1/build-pages.mjs）。
+  // GAS から直接開いた版では google.script.run を使う
+  var API = window.ONE_ON_ONE_API || '';
+  function getText(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }
+  function call(fn, arg) {
+    if (API) {
+      if (fn === 'oneOnOneBook') {
+        // content-type を付けない（text/plain）。application/json だと事前の問い合わせが走り、GAS は答えられない
+        return fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ action: 'oneonone_book', payload: JSON.parse(arg) }) }).then(getText);
+      }
+      var q = '?action=oneonone_slots' + (fn === 'oneOnOneGetSlots' ? '&fresh=1' : '') + '&t=' + Date.now();
+      return fetch(API + q, { credentials: 'omit', cache: 'no-store' }).then(getText);
+    }
+    return new Promise(function (resolve, reject) {
+      var runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+      if (arg === undefined) runner[fn](); else runner[fn](arg);
+    });
+  }
+
+  // 前に開いたときの空き（この端末だけ）。次に開いたとき、通信を待たずに出す
+  var SAVED_KEY = 'oneonone-slots-v1';
+  var SAVED_MAX = 24 * 60 * MIN;
+  function saveLocal(data) {
+    try { localStorage.setItem(SAVED_KEY, JSON.stringify({ at: Date.now(), data: data })); } catch (e) { /* 使えなくても困らない */ }
+  }
+  function readLocal() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(SAVED_KEY) || 'null');
+      var age = saved ? Date.now() - saved.at : -1;
+      if (age < 0 || age > SAVED_MAX || !saved.data.slots.length) return null;
+      var min = Date.now() + (saved.data.leadHours || 12) * 60 * MIN;
+      saved.data.now = new Date().toISOString();
+      saved.data.slots = saved.data.slots.filter(function (s) { return Date.parse(s) > min; });
+      return saved.data.slots.length ? saved.data : null;
+    } catch (e) { return null; }
+  }
+
+  // 初めの1回: この端末の覚え → サーバーの覚え（すぐ返る）→ 最新、の順に入れ替える
+  function start() {
+    var saved = readLocal();
+    if (saved) { apply(saved); load(); return; }
+    render();
+    call('oneOnOneGetSlotsQuick').then(function (text) {
+      var data = JSON.parse(text);
+      apply(data);
+      if (data.stale) return load({ quiet: true });
+      S.lastFetch = Date.now();
+      saveLocal(data);
+    }).catch(function (err) {
+      console.error(err);
+      load();
+    });
+  }
+
+  var loadSeq = 0;
+  function load(opts) {
+    opts = opts || {};
+    var seq = ++loadSeq;
+    if (!opts.quiet) { S.phase = S.slots.length ? S.phase : 'loading'; render(); }
+    return call('oneOnOneGetSlots').then(function (text) {
+      if (seq !== loadSeq) return; // 後から頼んだ読み直しの結果を、先のもので上書きしない
+      var data = JSON.parse(text);
+      S.lastFetch = Date.now();
+      saveLocal(data);
+      apply(data);
+    }).catch(function (err) {
+      console.error(err);
+      if (seq !== loadSeq) return;
+      if (S.phase !== 'ready') { S.phase = 'error'; render(); }
+      else if (!opts.quiet) toast('空き時間を読み直せませんでした。');
+    });
+  }
+
+  function apply(data) {
+    S.nowMs = Date.parse(data.now);
+    S.clockOffset = S.nowMs - Date.now();
+    S.todayKey = keyOf(S.nowMs);
+    S.lastKey = addDays(S.todayKey, data.daysAhead || 30);
+    DURATION = data.durationMinutes || 60;
+    ingest(data.slots || []);
+    S.phase = 'ready';
+
+    var first = S.slots.length ? keyOf(S.slots[0]) : S.todayKey;
+    if (!S.weekKey) S.weekKey = weekStartOf(first);
+    if (!S.dayKey) S.dayKey = first;
+    if (!S.miniMonth) { var p = parts(msOfKey(S.weekKey)); S.miniMonth = { y: p.y, m: p.m }; }
+
+    // 予約を送っている最中は閉じない（自分の予約で枠が消えたのを「埋まりました」と言わないように）
+    if (S.selected !== null && !S.iso[S.selected] && !S.submitting) {
+      closeSheet(true);
+      toast('選んでいた時間が埋まりました。別の時間を選んでください。');
+    }
+    render();
+  }
+
+  function ingest(list) {
+    S.slots = []; S.iso = {}; S.byDay = {};
+    for (var i = 0; i < list.length; i++) {
+      var ms = Date.parse(list[i]);
+      if (isNaN(ms) || S.iso[ms]) continue;
+      S.iso[ms] = list[i];
+      S.slots.push(ms);
+    }
+    S.slots.sort(function (a, b) { return a - b; });
+    S.slots.forEach(function (ms) {
+      var k = keyOf(ms);
+      (S.byDay[k] = S.byDay[k] || []).push(ms);
+    });
+  }
+
+  // その日の「選べる時間帯」（60分の枠をつなげたもの）
+  function windowsOf(key) {
+    var list = S.byDay[key] || [];
+    var out = [];
+    list.forEach(function (ms) {
+      var s = minuteOfDay(ms), e = s + DURATION;
+      var last = out[out.length - 1];
+      if (last && s <= last.e) last.e = Math.max(last.e, e);
+      else out.push({ s: s, e: e });
+    });
+    return out;
+  }
+
+  // ---------- 描画 ----------
+  function render() {
+    renderTop();
+    if (isMobile()) renderAgenda(); else { renderWeek(); renderMini(); renderSoonest(); }
+  }
+
+  function weekDays() {
+    var out = [];
+    for (var i = 0; i < 7; i++) out.push(addDays(S.weekKey || weekStartOf(S.todayKey), i));
+    return out;
+  }
+  function minWeek() { return weekStartOf(S.todayKey); }
+  function maxWeek() { return weekStartOf(S.lastKey); }
+
+  function renderTop() {
+    var days = weekDays();
+    var a = parts(msOfKey(days[0])), b = parts(msOfKey(days[6]));
+    var label = a.y + '年' + a.m + '月';
+    if (a.m !== b.m) label = a.y === b.y ? a.y + '年' + a.m + '月 – ' + b.m + '月' : label + ' – ' + b.y + '年' + b.m + '月';
+    el.range.textContent = label;
+    var wk = S.weekKey || minWeek();
+    el.prev.disabled = S.phase !== 'ready' || wk <= minWeek();
+    el.next.disabled = S.phase !== 'ready' || wk >= maxWeek();
+    el.today.disabled = S.phase !== 'ready';
+  }
+
+  function hourLabels() {
+    var html = '<div class="gutter" style="height:' + gridHeight() + 'px">';
+    for (var m = GRID_START; m <= GRID_END; m += 60) {
+      html += '<span style="top:' + y(m) + 'px">' + (m / 60) + ':00</span>';
+    }
+    return html + '</div>';
+  }
+  function gridHeight() { return (GRID_END - GRID_START) / 60 * HOUR_PX; }
+  function y(minute) { return (minute - GRID_START) / 60 * HOUR_PX; }
+
+  function renderWeek() {
+    var days = weekDays();
+    var head = '<div class="gutter-head">GMT+09</div>';
+    days.forEach(function (k) {
+      var p = parts(msOfKey(k));
+      var n = (S.byDay[k] || []).length;
+      var out = k < S.todayKey || k > S.lastKey;
+      var cls = 'day-head' + (k === S.todayKey ? ' is-today' : '') + (out ? ' is-out' : (n ? '' : ' is-none'));
+      var count = S.phase !== 'ready' || out ? '' : (n ? '空きあり' : '空きなし');
+      head += '<div class="' + cls + '"><span class="dow">' + DOW[p.dow] + '</span><span class="num">' + p.d + '</span><span class="count">' + count + '</span></div>';
+    });
+    el.weekHead.innerHTML = head;
+
+    var grid = hourLabels();
+    var skeleton = S.phase === 'loading';
+    el.weekGrid.classList.toggle('skeleton', skeleton);
+
+    var stale = el.weekScroll.parentNode.querySelectorAll('.week-empty');
+    Array.prototype.forEach.call(stale, function (n) { n.remove(); });
+    if (S.phase === 'error') {
+      el.weekGrid.innerHTML = '';
+      var errBox = document.createElement('div');
+      errBox.className = 'week-empty';
+      errBox.innerHTML = '<div class="week-empty-card"><p>空き時間を読み込めませんでした。</p><button class="btn-filled" type="button">もう一度読み込む</button></div>';
+      errBox.querySelector('button').onclick = function () { load(); };
+      el.weekScroll.parentNode.appendChild(errBox);
+      return;
+    }
+
+    days.forEach(function (k, i) {
+      var out = k < S.todayKey || k > S.lastKey;
+      grid += '<div class="col' + (out ? ' is-out' : '') + '" data-day="' + k + '" style="height:' + gridHeight() + 'px">';
+      if (skeleton && !out) {
+        var fake = [[9 * 60 + (i % 3) * 60, 12 * 60], [14 * 60 + (i % 2) * 30, 17 * 60 + (i % 4) * 30]];
+        fake.forEach(function (w) { grid += '<div class="win" style="top:' + y(w[0]) + 'px;height:' + (y(w[1]) - y(w[0])) + 'px"></div>'; });
+      } else {
+        windowsOf(k).forEach(function (w) {
+          grid += '<div class="win" style="top:' + y(w.s) + 'px;height:' + (y(Math.min(w.e, GRID_END)) - y(w.s)) + 'px"></div>';
+        });
+        var list = S.byDay[k] || [];
+        list.forEach(function (ms, j) {
+          var s = minuteOfDay(ms);
+          var nextMs = list[j + 1];
+          var h = nextMs && minuteOfDay(nextMs) - s < DURATION ? minuteOfDay(nextMs) - s : DURATION;
+          grid += '<button class="slot" type="button" data-ms="' + ms + '" style="top:' + y(s) + 'px;height:' + (h / 60 * HOUR_PX) + 'px" aria-label="' + esc(dayLabel(k) + ' ' + rangeText(ms)) + '"></button>';
+        });
+        if (S.selected !== null && keyOf(S.selected) === k) {
+          var sm = minuteOfDay(S.selected);
+          grid += '<div class="picked" id="picked" style="top:' + (y(sm) + 1) + 'px;height:' + (DURATION / 60 * HOUR_PX - 3) + 'px"><b>1on1</b>' + rangeText(S.selected) + '</div>';
+        }
+      }
+      grid += '<div class="lines"></div>';
+      if (k === S.todayKey) {
+        var nm = minuteOfDay(now());
+        if (nm >= GRID_START && nm <= GRID_END) grid += '<div class="now-line" style="top:' + y(nm) + 'px"></div>';
+      }
+      grid += '</div>';
+    });
+    el.weekGrid.innerHTML = grid;
+
+    // 空きのない週は、次の空きへの道を出す
+    if (S.phase === 'ready' && !days.some(function (k) { return (S.byDay[k] || []).length; })) {
+      var next = S.slots.filter(function (ms) { return keyOf(ms) > days[6]; })[0];
+      var prev = S.slots.filter(function (ms) { return keyOf(ms) < days[0]; }).pop();
+      var target = next || prev;
+      var box = document.createElement('div');
+      box.className = 'week-empty';
+      box.innerHTML = '<div class="week-empty-card"><p>この週は空きがありません</p>' +
+        (target ? '<button class="btn-filled" type="button">' + (next ? '次の空き' : '前の空き') + '：' + esc(dayLabel(keyOf(target))) + '</button>' : '<p>いまは予約できる時間がありません。日をおいてもう一度ご覧ください。</p>') +
+        '</div>';
+      if (target) box.querySelector('button').onclick = function () { goToDay(keyOf(target)); };
+      el.weekScroll.parentNode.appendChild(box);
+    }
+
+    if (S.scrollPending && S.phase === 'ready') {
+      S.scrollPending = false;
+      var firstInWeek = S.slots.filter(function (ms) { var k = keyOf(ms); return k >= days[0] && k <= days[6]; })[0];
+      var top = firstInWeek ? y(minuteOfDay(firstInWeek)) - HOUR_PX * 0.75 : y(9 * 60);
+      el.weekScroll.style.scrollBehavior = 'auto';
+      el.weekScroll.scrollTop = Math.max(0, top);
+      el.weekScroll.style.scrollBehavior = '';
+    }
+    if (S.selected !== null && !el.sheet.hidden) positionSheet();
+  }
+
+  function renderMini() {
+    if (!S.miniMonth) { el.mini.innerHTML = ''; return; }
+    var y0 = S.miniMonth.y, m0 = S.miniMonth.m;
+    var firstKey = y0 + '-' + pad(m0) + '-01';
+    var start = weekStartOf(firstKey);
+    var minMonth = parts(msOfKey(S.todayKey)), maxMonth = parts(msOfKey(S.lastKey));
+    var canPrev = y0 * 12 + m0 > minMonth.y * 12 + minMonth.m;
+    var canNext = y0 * 12 + m0 < maxMonth.y * 12 + maxMonth.m;
+    var html = '<div class="mini-head"><span class="mini-title">' + y0 + '年' + m0 + '月</span><span>' +
+      '<button class="icon-btn" type="button" data-mini="-1" aria-label="前の月"' + (canPrev ? '' : ' disabled') + '>' + ICON_LEFT + '</button>' +
+      '<button class="icon-btn" type="button" data-mini="1" aria-label="次の月"' + (canNext ? '' : ' disabled') + '>' + ICON_RIGHT + '</button></span></div>';
+    html += '<div class="mini-grid">';
+    ['日', '月', '火', '水', '木', '金', '土'].forEach(function (d) { html += '<div class="mini-dow">' + d + '</div>'; });
+    var weekEnd = addDays(S.weekKey, 6);
+    for (var i = 0; i < 42; i++) {
+      var k = addDays(start, i);
+      var p = parts(msOfKey(k));
+      if (i === 35 && p.m !== m0) break;
+      var has = (S.byDay[k] || []).length > 0;
+      var inWeek = k >= S.weekKey && k <= weekEnd;
+      var cls = 'mini-day' + (p.m !== m0 ? ' is-other' : '') + (has ? ' has-open' : '') +
+        (k === S.todayKey ? ' is-today' : '') + (inWeek ? ' in-week' : '') +
+        (inWeek && i % 7 === 0 ? ' week-first' : '') + (inWeek && i % 7 === 6 ? ' week-last' : '');
+      html += '<button type="button" class="' + cls + '" data-day="' + k + '"' + (has ? '' : ' disabled') +
+        ' aria-label="' + esc(dayLabel(k)) + (has ? '' : ' 空きなし') + '"><span>' + p.d + '</span></button>';
+    }
+    el.mini.innerHTML = html + '</div>';
+  }
+
+  function renderSoonest() {
+    if (S.phase !== 'ready' || !S.slots.length) { el.soonest.hidden = true; return; }
+    var ms = S.slots[0];
+    el.soonestWhen.textContent = dayLabel(keyOf(ms)) + ' ' + hm(ms) + '〜';
+    el.soonest.hidden = false;
+  }
+
+  function renderAgenda() {
+    var html = '<div class="m-head"><div class="avatar" aria-hidden="true">越</div><div><div class="m-host">越田敦也</div><div class="m-kind">オンライン 1on1</div></div></div>' +
+      '<div class="m-facts"><span class="chip">' + ICON_CLOCK + '60分</span><span class="chip">' + ICON_VIDEO + 'Google Meet</span><span class="chip">' + ICON_GLOBE + '日本時間</span></div>';
+    html += '<div class="m-card">';
+
+    if (S.phase === 'error') {
+      html += '<div class="m-empty"><p>空き時間を読み込めませんでした。</p><button class="btn-outline" type="button" data-retry>もう一度読み込む</button></div></div>';
+      el.agenda.innerHTML = html;
+      return;
+    }
+
+    var sel = S.dayKey || S.todayKey;
+    var sp = parts(msOfKey(sel));
+    html += '<div class="m-month"><h2>' + sp.y + '年' + sp.m + '月</h2></div><div class="strip" id="strip" role="listbox" aria-label="日付">';
+    for (var k = S.todayKey; k <= S.lastKey; k = addDays(k, 1)) {
+      var p = parts(msOfKey(k));
+      var has = (S.byDay[k] || []).length > 0;
+      var cls = 'd' + (has || S.phase === 'loading' ? '' : ' is-none') + (k === sel ? ' is-sel' : '') + (k === S.todayKey ? ' is-today' : '');
+      html += '<button type="button" role="option" class="' + cls + '" data-day="' + k + '" aria-selected="' + (k === sel) + '" aria-label="' + esc(dayLabel(k)) + (has ? '' : ' 空きなし') + '">' +
+        '<span class="dow">' + DOW[p.dow] + '</span><span class="num">' + p.d + '</span><span class="dot"></span></button>';
+    }
+    html += '</div>';
+
+    if (S.phase === 'loading') {
+      html += '<div class="m-day"><h3>読み込み中…</h3></div><div class="m-skel">' + new Array(10).join('<i></i>') + '</div>';
+    } else {
+      var list = S.byDay[sel] || [];
+      html += '<div class="m-day"><h3>' + esc(dayLabel(sel)) + '</h3><span>' + (list.length ? list.length + '件の空き' : '') + '</span></div>';
+      if (!list.length) {
+        var next = S.slots.filter(function (ms) { return keyOf(ms) > sel; })[0];
+        html += '<div class="m-empty"><p>この日は空きがありません</p>' +
+          (next ? '<button class="btn-filled" type="button" data-day-jump="' + keyOf(next) + '">次の空き：' + esc(dayLabel(keyOf(next))) + '</button>' : '') + '</div>';
+      } else {
+        var groups = [['午前', 0, 12 * 60], ['午後', 12 * 60, 18 * 60], ['夜', 18 * 60, 24 * 60]];
+        groups.forEach(function (g) {
+          var items = list.filter(function (ms) { var m = minuteOfDay(ms); return m >= g[1] && m < g[2]; });
+          if (!items.length) return;
+          html += '<div class="group"><h4>' + g[0] + '</h4><div class="times">';
+          items.forEach(function (ms) {
+            html += '<button type="button" class="t' + (S.selected === ms ? ' is-sel' : '') + '" data-ms="' + ms + '" aria-label="' + esc(dayLabel(sel) + ' ' + rangeText(ms)) + '">' + hm(ms) + '</button>';
+          });
+          html += '</div></div>';
+        });
+      }
+    }
+    html += '</div>';
+    el.agenda.innerHTML = html;
+
+    var strip = $('strip');
+    var cur = strip && strip.querySelector('.is-sel');
+    if (cur) strip.scrollLeft = Math.max(0, cur.offsetLeft - strip.clientWidth / 2 + cur.clientWidth / 2);
+  }
+
+  // ---------- 操作 ----------
+  function goToWeek(key, opts) {
+    var wk = weekStartOf(key);
+    if (wk < minWeek()) wk = minWeek();
+    if (wk > maxWeek()) wk = maxWeek();
+    if (wk !== S.weekKey) { S.weekKey = wk; S.scrollPending = true; }
+    var p = parts(msOfKey(opts && opts.day ? opts.day : wk));
+    S.miniMonth = { y: p.y, m: p.m };
+    render();
+  }
+
+  function goToDay(key) {
+    if (isMobile()) { S.dayKey = key; render(); return; }
+    goToWeek(key, { day: key });
+    var first = (S.byDay[key] || [])[0];
+    if (first) {
+      el.weekScroll.scrollTop = Math.max(0, y(minuteOfDay(first)) - HOUR_PX * 0.75);
+      var col = el.weekGrid.querySelector('.col[data-day="' + key + '"]');
+      if (col) { col.classList.remove('flash'); void col.offsetWidth; col.classList.add('flash'); }
+    }
+  }
+
+  var ghost = null;
+  function showGhost(btn) {
+    hideGhost();
+    var ms = +btn.getAttribute('data-ms');
+    if (S.selected === ms && !el.sheet.hidden) return;
+    ghost = document.createElement('div');
+    ghost.className = 'ghost';
+    ghost.style.top = (parseFloat(btn.style.top) + 1) + 'px';
+    ghost.style.height = (DURATION / 60 * HOUR_PX - 3) + 'px';
+    ghost.innerHTML = '<div class="g-time">' + rangeText(ms) + '</div><div class="g-hint">クリックで選ぶ</div>';
+    btn.parentNode.appendChild(ghost);
+  }
+  function hideGhost() { if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost); ghost = null; }
+
+  var returnFocusMs = null;
+  function select(ms) {
+    if (!S.iso[ms]) return;
+    S.selected = ms;
+    returnFocusMs = ms;
+    hideGhost();
+    render();
+    openSheet();
+  }
+
+  function openSheet() {
+    var ms = S.selected;
+    el.whenMain.textContent = dayLabel(keyOf(ms));
+    el.whenSub.innerHTML = esc(rangeText(ms)) + '<span class="sep">·</span>60分<span class="sep">·</span>Google Meet';
+    el.formError.classList.remove('show');
+    el.sheet.hidden = false;
+    el.scrim.hidden = false;
+    el.scrim.classList.toggle('dim', isMobile());
+    // アニメーションをやり直す
+    el.sheet.style.animation = 'none'; void el.sheet.offsetWidth; el.sheet.style.animation = '';
+    positionSheet();
+    if (!isMobile()) {
+      setTimeout(function () { var f = el.form.querySelector(firstEmptyField()); if (f) f.focus(); }, 30);
+    } else {
+      el.sheet.setAttribute('tabindex', '-1');
+      el.sheet.focus({ preventScroll: true });
+    }
+  }
+  // form.name はフォーム自身の name 属性と重なるので、欄は必ずこれで取る
+  function field(n) { return el.form.elements.namedItem(n); }
+  function firstEmptyField() {
+    if (!field('name').value.trim()) return '#f-name';
+    if (!field('email').value.trim()) return '#f-email';
+    return '#f-org';
+  }
+
+  function positionSheet() {
+    if (isMobile()) { el.sheet.style.left = ''; el.sheet.style.top = ''; return; }
+    var anchor = $('picked');
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var w = Math.min(420, vw - 32);
+    var h = el.sheet.offsetHeight || 480;
+    if (!anchor) { el.sheet.style.left = (vw - w) / 2 + 'px'; el.sheet.style.top = Math.max(16, (vh - h) / 2) + 'px'; return; }
+    var r = anchor.getBoundingClientRect();
+    var left = r.right + 12, origin = 'left';
+    if (left + w > vw - 16) { left = r.left - 12 - w; origin = 'right'; }
+    if (left < 16) { left = Math.max(16, (vw - w) / 2); origin = 'center'; }
+    var top = Math.min(Math.max(16, r.top - 56), vh - h - 16);
+    el.sheet.style.left = left + 'px';
+    el.sheet.style.top = Math.max(16, top) + 'px';
+    el.sheet.style.transformOrigin = origin + ' center';
+  }
+
+  function closeSheet(keepFocus) {
+    if (S.submitting) return;
+    el.sheet.hidden = true;
+    el.scrim.hidden = true;
+    S.selected = null;
+    render();
+    if (!keepFocus && returnFocusMs !== null) {
+      var back = document.querySelector('[data-ms="' + returnFocusMs + '"]');
+      if (back) back.focus({ preventScroll: true });
+    }
+    returnFocusMs = null;
+  }
+
+  function setFieldError(name, msg) {
+    var f = el.form.querySelector('[data-field="' + name + '"]');
+    if (!f) return;
+    f.classList.toggle('has-error', !!msg);
+    $('e-' + name).textContent = msg || '';
+  }
+  function clearErrors() { ['name', 'email', 'org', 'topic'].forEach(function (n) { setFieldError(n, ''); }); el.formError.classList.remove('show'); }
+
+  function validate() {
+    var v = {
+      name: field('name').value.replace(/\s+/g, ' ').trim(),
+      email: field('email').value.trim(),
+      org: field('org').value.replace(/\s+/g, ' ').trim(),
+      topic: field('topic').value.trim(),
+      website: field('website').value
+    };
+    var errors = {};
+    if (!v.name) errors.name = 'お名前を入れてください';
+    if (!v.email) errors.email = 'メールアドレスを入れてください';
+    else if (!EMAIL_RE.test(v.email)) errors.email = 'メールアドレスの形を確かめてください（例: name@example.com）';
+    return { value: v, errors: errors };
+  }
+
+  function showErrors(errors) {
+    clearErrors();
+    var first = null;
+    Object.keys(errors).forEach(function (k) { setFieldError(k, errors[k]); if (!first) first = k; });
+    if (first) { var input = el.form.querySelector('[name="' + first + '"]'); if (input) input.focus(); }
+  }
+
+  function setSubmitting(on) {
+    S.submitting = on;
+    el.submit.disabled = on;
+    el.submit.innerHTML = on ? '<span class="spinner" aria-hidden="true"></span>予約しています…' : '予約を確定する';
+    Array.prototype.forEach.call(el.form.elements, function (x) { if (x !== el.submit) x.disabled = on; });
+  }
+
+  function formError(msg) {
+    el.formError.textContent = msg;
+    el.formError.classList.add('show');
+  }
+
+  function submit(e) {
+    e.preventDefault();
+    if (S.submitting || S.selected === null) return;
+    var checked = validate();
+    if (Object.keys(checked.errors).length) { showErrors(checked.errors); return; }
+    clearErrors();
+    var payload = checked.value;
+    payload.start = S.iso[S.selected];
+    setSubmitting(true);
+    call('oneOnOneBook', JSON.stringify(payload)).then(function (text) {
+      setSubmitting(false);
+      var res = JSON.parse(text);
+      if (res.ok) { showDone(res.booking); return; }
+      if (res.code === 'invalid' && res.errors && Object.keys(res.errors).length) { showErrors(res.errors); return; }
+      if (res.code === 'slot_taken') {
+        closeSheet(true);
+        toast('この時間はちょうど埋まりました。別の時間を選んでください。入力した内容は残っています。');
+        load({ quiet: true });
+        return;
+      }
+      if (res.code === 'limit_email') { formError('このメールアドレスでは、続けての予約はここまでです。日時を足したいときは、届いた招待メールに返信してください。'); return; }
+      if (res.code === 'limit_global') { formError('いま予約が集中しています。1時間ほどおいて、もう一度お試しください。'); return; }
+      if (res.code === 'busy') { formError('混み合っています。数秒おいて、もう一度「予約を確定する」を押してください。'); return; }
+      formError('予約できませんでした。少し時間をおいて、もう一度お試しください。');
+    }).catch(function (err) {
+      console.error(err);
+      setSubmitting(false);
+      formError('通信できませんでした。電波のよい所で、もう一度「予約を確定する」を押してください。');
+    });
+  }
+
+  function showDone(b) {
+    var ms = Date.parse(b.start);
+    el.sheet.hidden = true;
+    el.scrim.hidden = true;
+    el.doneWhen.textContent = dayLabel(keyOf(ms)) + ' ' + rangeText(ms);
+    if (b.meetLink) {
+      el.meetRow.hidden = false;
+      el.meetLink.href = b.meetLink;
+      el.meetLink.textContent = b.meetLink.replace(/^https?:\/\//, '');
+    } else {
+      el.meetRow.hidden = true;
+    }
+    el.doneNote.innerHTML = '招待メールを <b>' + esc(b.email) + '</b> に送りました。<br>' +
+      (b.meetLink ? '当日はこの Meet のリンクから入ってください。' : 'Meet のリンクは招待メールに入っています。') +
+      '<br>日時を変えたいときは、招待メールに返信してください。';
+    el.done.hidden = false;
+    el.doneClose.focus();
+    el.form.reset();
+    S.selected = null;
+  }
+
+  function closeDone() {
+    el.done.hidden = true;
+    render();
+    load({ quiet: true });
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    el.snackbar.textContent = msg;
+    el.snackbar.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.snackbar.classList.remove('show'); }, 5000);
+  }
+
+  function copyMeet() {
+    var url = el.meetLink.href;
+    var ok = function () { toast('Meet の URL をコピーしました'); };
+    var fallback = function () {
+      var ta = document.createElement('textarea');
+      ta.value = url; ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.opacity = '0'; ta.style.fontSize = '16px';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select(); ta.setSelectionRange(0, url.length);
+      var done = false;
+      try { done = document.execCommand('copy'); } catch (e) { done = false; }
+      document.body.removeChild(ta);
+      el.copy.focus({ preventScroll: true });
+      if (done) ok(); else toast('リンクを長押しして、URL をコピーしてください');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, fallback);
+    else fallback();
+  }
+
+  // ---------- つなぎこみ ----------
+  el.today.onclick = function () { goToWeek(S.todayKey); };
+  el.prev.onclick = function () { goToWeek(addDays(S.weekKey, -7)); };
+  el.next.onclick = function () { goToWeek(addDays(S.weekKey, 7)); };
+  el.soonest.onclick = function () {
+    var ms = S.slots[0];
+    if (ms === undefined) return;
+    goToDay(keyOf(ms));
+    select(ms);
+  };
+
+  el.weekGrid.addEventListener('mouseover', function (e) {
+    var btn = e.target.closest('.slot');
+    if (btn) showGhost(btn);
+  });
+  el.weekGrid.addEventListener('mouseleave', hideGhost);
+  el.weekGrid.addEventListener('focusin', function (e) { var btn = e.target.closest('.slot'); if (btn) showGhost(btn); });
+  el.weekGrid.addEventListener('focusout', hideGhost);
+  el.weekGrid.addEventListener('click', function (e) {
+    var btn = e.target.closest('.slot');
+    if (btn) select(+btn.getAttribute('data-ms'));
+  });
+  el.weekScroll.addEventListener('scroll', function () { if (!el.sheet.hidden && !isMobile()) positionSheet(); }, { passive: true });
+
+  el.mini.addEventListener('click', function (e) {
+    var nav = e.target.closest('[data-mini]');
+    if (nav) {
+      var d = +nav.getAttribute('data-mini');
+      var m = S.miniMonth.m + d, yy = S.miniMonth.y;
+      if (m < 1) { m = 12; yy--; } if (m > 12) { m = 1; yy++; }
+      S.miniMonth = { y: yy, m: m };
+      renderMini();
+      return;
+    }
+    var day = e.target.closest('[data-day]');
+    if (day && !day.disabled) goToDay(day.getAttribute('data-day'));
+  });
+
+  el.agenda.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-ms]');
+    if (t) { select(+t.getAttribute('data-ms')); return; }
+    var jump = e.target.closest('[data-day-jump]');
+    if (jump) { S.dayKey = jump.getAttribute('data-day-jump'); render(); return; }
+    var d = e.target.closest('[data-day]');
+    if (d && !d.classList.contains('is-none')) { S.dayKey = d.getAttribute('data-day'); render(); return; }
+    if (e.target.closest('[data-retry]')) load();
+  });
+
+  el.form.addEventListener('submit', submit);
+  el.form.addEventListener('input', function (e) {
+    var f = e.target.closest('.field');
+    if (f && f.classList.contains('has-error')) setFieldError(f.getAttribute('data-field'), '');
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) { b.onclick = function () { closeSheet(); }; });
+  el.scrim.onclick = function () { closeSheet(); };
+  el.copy.onclick = copyMeet;
+  el.doneClose.onclick = closeDone;
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      if (!el.done.hidden) { closeDone(); return; }
+      if (!el.sheet.hidden) { closeSheet(); return; }
+    }
+    var typing = /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '');
+    if (typing || !el.sheet.hidden || !el.done.hidden || isMobile() || S.phase !== 'ready') return;
+    if (e.key === 'ArrowLeft' && !el.prev.disabled) { e.preventDefault(); el.prev.click(); }
+    if (e.key === 'ArrowRight' && !el.next.disabled) { e.preventDefault(); el.next.click(); }
+    if (e.key === 't' || e.key === 'T') el.today.click();
+  });
+
+  var onMediaChange = function () {
+    hideGhost();
+    if (S.phase === 'ready' && !S.dayKey) S.dayKey = S.slots.length ? keyOf(S.slots[0]) : S.todayKey;
+    S.scrollPending = true;
+    render();
+    if (!el.sheet.hidden) { el.scrim.classList.toggle('dim', isMobile()); positionSheet(); }
+  };
+  if (mqMobile.addEventListener) mqMobile.addEventListener('change', onMediaChange); else mqMobile.addListener(onMediaChange);
+  window.addEventListener('resize', function () { if (!el.sheet.hidden) positionSheet(); });
+  // エラー表示などで吹き出しの高さが変わったら、画面からはみ出さないよう置き直す
+  if (window.ResizeObserver) new ResizeObserver(function () { if (!el.sheet.hidden) positionSheet(); }).observe(el.sheet);
+
+  // 開きっぱなしでも、カレンダーの変化が届くよう空きを読み直す（入力中は読み直さない）
+  function refreshIfIdle() {
+    if (document.visibilityState === 'visible' && S.phase === 'ready' && Date.now() - S.lastFetch > REFRESH_AFTER && el.sheet.hidden) {
+      load({ quiet: true });
+    }
+  }
+  document.addEventListener('visibilitychange', refreshIfIdle);
+  window.addEventListener('focus', refreshIfIdle);
+  setInterval(refreshIfIdle, 60 * 1000);
+  // 赤い「いま」の線を1分ごとに動かす
+  setInterval(function () {
+    var line = el.weekGrid.querySelector('.now-line');
+    if (!line) return;
+    var nm = minuteOfDay(now());
+    if (nm > GRID_END || keyOf(now()) !== S.todayKey) { renderWeek(); return; }
+    line.style.top = y(nm) + 'px';
+  }, 60 * 1000);
+
+  start();
+})();
+</script>
 </body>
 </html>
