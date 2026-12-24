@@ -5,8 +5,11 @@
 <script>window.ONE_ON_ONE_API = "https://script.google.com/macros/s/AKfycbwz2GShqSo1f8quoH0w69f8vsSvvgEBMPS_LOsGyBTMBrqQ6toJ4dO5QVjUqEhpemL7Rw/exec";</script>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
-<title>越田敦也 | オンライン 1on1</title>
-<meta name="description" content="越田敦也とのオンライン 1on1（60分・Google Meet）。空いている時間から選んで予約できます。">
+<title>越田敦也 | オンライン予約</title>
+<meta name="description" content="空いている時間から選んで予約できます（Google Meet）。">
+<meta property="og:title" content="越田敦也 | オンライン予約">
+<meta property="og:description" content="空いている時間から選んで予約できます（Google Meet）。">
+<meta property="og:type" content="website">
 <meta name="robots" content="noindex">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -157,7 +160,7 @@ svg { display: block; }
 .mini-day span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; transition: background .15s; }
 .mini-day:hover:not(:disabled) span { background: rgba(68,71,70,.08); }
 .mini-day.is-other { color: var(--text-3); }
-.mini-day:disabled { color: #b8bbbe; cursor: default; }
+.mini-day:disabled { color: #757a7f; cursor: default; }
 .mini-day.has-open span { font-weight: 500; }
 .mini-day.has-open::after {
   content: ""; position: absolute; bottom: 1px; left: 50%; width: 4px; height: 4px; margin-left: -2px;
@@ -187,7 +190,7 @@ svg { display: block; }
 .day-head.is-today .num { background: var(--primary); color: #fff; }
 .day-head.is-none:not(.is-today) .num { color: var(--text-3); }
 .day-head.is-none .count { color: var(--text-3); }
-.day-head.is-out .num, .day-head.is-out .dow { color: #b8bbbe; }
+.day-head.is-out .num, .day-head.is-out .dow { color: #757a7f; }
 
 .week-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; position: relative; scroll-behavior: smooth; }
 .week-grid {
@@ -235,7 +238,7 @@ svg { display: block; }
   box-shadow: 0 1px 3px rgba(0,0,0,.3), 0 4px 8px 3px rgba(0,0,0,.15);
   animation: pop .18s var(--ease);
 }
-.picked b { display: block; font-weight: 500; font-size: 13px; }
+.picked b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; font-size: 13px; }
 .now-line { position: absolute; left: -1px; right: 0; height: 2px; background: var(--now); z-index: 5; pointer-events: none; }
 .now-line::before {
   content: ""; position: absolute; left: -6px; top: -5px; width: 12px; height: 12px; border-radius: 50%; background: var(--now);
@@ -330,7 +333,12 @@ svg { display: block; }
 .meet .icon-btn { flex: none; }
 .done-note { font-size: 13px; color: var(--text-2); margin: 0 0 24px; line-height: 1.7; word-break: auto-phrase; text-wrap: pretty; }
 .done-note b { font-weight: 500; color: var(--text); word-break: break-all; }
-.done-actions { display: flex; justify-content: center; }
+.done-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.closed { flex: 1; display: grid; place-content: center; justify-items: center; padding: 48px 24px; text-align: center; }
+.closed h2 { margin: 0 0 8px; font-size: 22px; font-weight: 500; }
+.closed p { margin: 0; color: var(--text-2); max-width: 32em; line-height: 1.8; word-break: auto-phrase; }
+.only-narrow { display: none; }
+.brand-kind, .m-kind { overflow-wrap: anywhere; }
 
 /* ---------- お知らせ（下の黒い帯） ---------- */
 .snackbar {
@@ -348,6 +356,12 @@ svg { display: block; }
   .side { display: none; }
   .body { padding-left: 16px; }
   .brand { min-width: 0; }
+  .brand-text { max-width: 220px; }
+  .brand-kind { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btn-outline, .tz-pill { white-space: nowrap; flex: none; }
+  .range { font-size: 18px; margin-left: 4px; }
+  .tz-pill:not(.only-narrow) { display: none; }
+  .only-narrow { display: inline-flex; }
 }
 
 @media (max-width: 719px) {
@@ -365,6 +379,8 @@ svg { display: block; }
     border: 1px solid var(--line-strong); background: var(--surface); font-size: 13px; color: var(--text-2);
   }
   .chip svg { width: 16px; height: 16px; fill: currentColor; }
+  .m-soonest { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: calc(100% - 24px); min-height: 56px; margin: 12px 12px 0; }
+  .m-soonest .soonest-when { margin: 0; }
   .m-card { background: var(--surface); margin: 16px 12px 0; border-radius: 24px; padding: 16px 0 8px; }
   .m-month { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 8px 20px; }
   .m-month h2 { margin: 0; font-size: 18px; font-weight: 500; }
@@ -382,7 +398,7 @@ svg { display: block; }
   .d .num { font-size: 20px; font-weight: 500; }
   .d .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--primary); }
   .d.is-none { cursor: default; }
-  .d.is-none .num, .d.is-none .dow { color: #b8bbbe; }
+  .d.is-none .num, .d.is-none .dow { color: #757a7f; }
   .d.is-none .dot { background: transparent; }
   .d.is-today:not(.is-sel) .num { color: var(--primary); }
   .d.is-sel { background: var(--primary); }
@@ -436,7 +452,7 @@ svg { display: block; }
       <div class="avatar" aria-hidden="true">越</div>
       <div class="brand-text">
         <div class="brand-host">越田敦也</div>
-        <div class="brand-kind">オンライン 1on1</div>
+        <div class="brand-kind" id="brandKind">オンライン 1on1</div>
       </div>
     </div>
     <div class="nav">
@@ -446,6 +462,7 @@ svg { display: block; }
       <h2 class="range" id="rangeLabel" aria-live="polite"></h2>
     </div>
     <div class="topbar-end">
+      <span class="tz-pill only-narrow" id="topMinutes">60分</span>
       <span class="tz-pill"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>日本時間</span>
     </div>
   </header>
@@ -453,7 +470,7 @@ svg { display: block; }
   <div class="body">
     <aside class="side" aria-label="1on1 について">
       <ul class="facts">
-        <li><svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg><div>60分</div></li>
+        <li><svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg><div><span id="factMinutes">60分</span><small id="factPeriod" hidden></small></div></li>
         <li><svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg><div>Google Meet<small>予約するとURLが届きます</small></div></li>
         <li><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg><div>日本時間（GMT+09:00）</div></li>
       </ul>
@@ -472,6 +489,7 @@ svg { display: block; }
         <div class="week-scroll" id="weekScroll"><div class="week-grid" id="weekGrid"></div></div>
       </div>
       <div class="agenda" id="agenda"></div>
+      <div class="closed" id="closed" role="status" hidden><h2 id="closedTitle"></h2><p id="closedText"></p></div>
     </main>
   </div>
 </div>
@@ -538,7 +556,7 @@ svg { display: block; }
       <button class="icon-btn" type="button" id="copyBtn" aria-label="URLをコピー"><svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg></button>
     </div>
     <p class="done-note" id="doneNote"></p>
-    <div class="done-actions"><button class="btn-filled" type="button" id="doneClose">閉じる</button></div>
+    <div class="done-actions"><button class="btn-outline" type="button" id="copyAll">日時とURLをコピー</button><button class="btn-filled" type="button" id="doneClose">閉じる</button></div>
   </div>
 </div>
 
@@ -581,9 +599,22 @@ svg { display: block; }
   function rangeText(ms) { return hm(ms) + ' – ' + hm(ms + DURATION * MIN); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
+  // 予約リンク（?k=…）から開いたときは、名前・長さ・期間がリンクごとに違う
+  var LINK = window.ONE_ON_ONE_API ? (new URLSearchParams(location.search).get('k') || '') : '';
+  var CLOSED = {
+    used: ['このリンクは予約済みです', '日時を変えたいときは、届いた招待メールに返信してください。'],
+    expired: ['予約できる期間が終わりました', 'お手数ですが、越田に新しいリンクを頼んでください。'],
+    stopped: ['このリンクはいま使えません', 'お手数ですが、越田に新しいリンクを頼んでください。'],
+    missing: ['このリンクは見つかりません', 'URL が途中で切れていないか確かめてください。それでも開けないときは、越田に知らせてください。']
+  };
+
   // ---------- 状態 ----------
   var S = {
-    phase: 'loading',     // loading | ready | error
+    phase: 'loading',     // loading | ready | error | closed
+    closed: '',
+    title: LINK ? '' : '1on1',
+    period: '',
+    firstKey: keyOf(Date.now()),   // 出す日のはじめ（今日か、リンクの期間の初日）
     slots: [],            // 開始時刻（ms）の昇順
     iso: {},              // ms -> サーバーが返した ISO 文字列（そのまま送り返す）
     byDay: {},            // 'YYYY-MM-DD' -> [ms]
@@ -623,9 +654,9 @@ svg { display: block; }
     if (API) {
       if (fn === 'oneOnOneBook') {
         // content-type を付けない（text/plain）。application/json だと事前の問い合わせが走り、GAS は答えられない
-        return fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ action: 'oneonone_book', payload: JSON.parse(arg) }) }).then(getText);
+        return fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ action: 'oneonone_book', payload: Object.assign(JSON.parse(arg), LINK ? { link: LINK } : {}) }) }).then(getText);
       }
-      var q = '?action=oneonone_slots' + (fn === 'oneOnOneGetSlots' ? '&fresh=1' : '') + '&t=' + Date.now();
+      var q = '?action=oneonone_slots' + (fn === 'oneOnOneGetSlots' ? '&fresh=1' : '') + (LINK ? '&link=' + encodeURIComponent(LINK) : '') + '&t=' + Date.now();
       return fetch(API + q, { credentials: 'omit', cache: 'no-store' }).then(getText);
     }
     return new Promise(function (resolve, reject) {
@@ -635,9 +666,10 @@ svg { display: block; }
   }
 
   // 前に開いたときの空き（この端末だけ）。次に開いたとき、通信を待たずに出す
-  var SAVED_KEY = 'oneonone-slots-v1';
+  var SAVED_KEY = 'oneonone-slots-v1' + (LINK ? '-' + LINK : '');
   var SAVED_MAX = 24 * 60 * MIN;
   function saveLocal(data) {
+    if (data.closed) { try { localStorage.removeItem(SAVED_KEY); } catch (e) { /* 同上 */ } return; }
     try { localStorage.setItem(SAVED_KEY, JSON.stringify({ at: Date.now(), data: data })); } catch (e) { /* 使えなくても困らない */ }
   }
   function readLocal() {
@@ -650,6 +682,18 @@ svg { display: block; }
       saved.data.slots = saved.data.slots.filter(function (s) { return Date.parse(s) > min; });
       return saved.data.slots.length ? saved.data : null;
     } catch (e) { return null; }
+  }
+
+  // 名前とメールを覚えて、2回目から入れる手間を省く（この端末だけ）
+  var ME_KEY = 'oneonone-me-v1';
+  function saveMe(b) {
+    try { localStorage.setItem(ME_KEY, JSON.stringify({ name: b.name, email: b.email })); } catch (e) { /* 使えなくても困らない */ }
+  }
+  function fillMe() {
+    try {
+      var me = JSON.parse(localStorage.getItem(ME_KEY) || 'null');
+      if (me) { field('name').value = me.name || ''; field('email').value = me.email || ''; }
+    } catch (e) { /* 同上 */ }
   }
 
   // 初めの1回: この端末の覚え → サーバーの覚え（すぐ返る）→ 最新、の順に入れ替える
@@ -693,11 +737,25 @@ svg { display: block; }
     S.clockOffset = S.nowMs - Date.now();
     S.todayKey = keyOf(S.nowMs);
     S.lastKey = addDays(S.todayKey, data.daysAhead || 30);
+    if (data.closed) {
+      S.phase = 'closed'; S.closed = data.closed;
+      ingest([]);
+      if (S.selected !== null && !S.submitting) closeSheet(true); else render();
+      return;
+    }
     DURATION = data.durationMinutes || 60;
+    S.firstKey = S.todayKey;
+    if (data.link) {
+      S.title = data.link.name;
+      if (data.link.from > S.firstKey) S.firstKey = data.link.from;
+      if (data.link.to < S.lastKey) S.lastKey = data.link.to;
+      if (S.lastKey < S.firstKey) S.lastKey = S.firstKey;
+      S.period = dayLabel(data.link.from) + '〜' + dayLabel(data.link.to);
+    }
     ingest(data.slots || []);
     S.phase = 'ready';
 
-    var first = S.slots.length ? keyOf(S.slots[0]) : S.todayKey;
+    var first = S.slots.length ? keyOf(S.slots[0]) : S.firstKey;
     if (!S.weekKey) S.weekKey = weekStartOf(first);
     if (!S.dayKey) S.dayKey = first;
     if (!S.miniMonth) { var p = parts(msOfKey(S.weekKey)); S.miniMonth = { y: p.y, m: p.m }; }
@@ -741,6 +799,18 @@ svg { display: block; }
   // ---------- 描画 ----------
   function render() {
     renderTop();
+    var isClosed = S.phase === 'closed';
+    $('closed').hidden = !isClosed;
+    $('week').style.display = isClosed ? 'none' : 'flex';
+    el.agenda.hidden = isClosed;
+    document.querySelector('.side').style.visibility = isClosed ? 'hidden' : '';
+    document.querySelector('.nav').style.visibility = isClosed ? 'hidden' : '';
+    if (isClosed) {
+      var text = CLOSED[S.closed] || CLOSED.stopped;
+      $('closedTitle').textContent = text[0];
+      $('closedText').textContent = text[1];
+      return;
+    }
     if (isMobile()) renderAgenda(); else { renderWeek(); renderMini(); renderSoonest(); }
   }
 
@@ -749,10 +819,20 @@ svg { display: block; }
     for (var i = 0; i < 7; i++) out.push(addDays(S.weekKey || weekStartOf(S.todayKey), i));
     return out;
   }
-  function minWeek() { return weekStartOf(S.todayKey); }
+  function minWeek() { return weekStartOf(S.firstKey); }
+  function heading() { return LINK ? S.title : 'オンライン 1on1'; }
+  // リンクの長さは読み終わるまでわからない
+  function minutesText() { return LINK && !S.title ? '' : DURATION + '分'; }
   function maxWeek() { return weekStartOf(S.lastKey); }
 
   function renderTop() {
+    $('brandKind').textContent = heading() || 'オンライン予約';
+    $('factMinutes').textContent = minutesText() || '読み込み中…';
+    $('topMinutes').textContent = minutesText();
+    $('topMinutes').hidden = !minutesText();
+    $('factPeriod').textContent = S.period;
+    $('factPeriod').hidden = !S.period;
+    if (S.title && LINK) document.title = S.title + ' | 越田敦也';
     var days = weekDays();
     var a = parts(msOfKey(days[0])), b = parts(msOfKey(days[6]));
     var label = a.y + '年' + a.m + '月';
@@ -780,7 +860,7 @@ svg { display: block; }
     days.forEach(function (k) {
       var p = parts(msOfKey(k));
       var n = (S.byDay[k] || []).length;
-      var out = k < S.todayKey || k > S.lastKey;
+      var out = k < S.firstKey || k > S.lastKey;
       var cls = 'day-head' + (k === S.todayKey ? ' is-today' : '') + (out ? ' is-out' : (n ? '' : ' is-none'));
       var count = S.phase !== 'ready' || out ? '' : (n ? '空きあり' : '空きなし');
       head += '<div class="' + cls + '"><span class="dow">' + DOW[p.dow] + '</span><span class="num">' + p.d + '</span><span class="count">' + count + '</span></div>';
@@ -804,7 +884,7 @@ svg { display: block; }
     }
 
     days.forEach(function (k, i) {
-      var out = k < S.todayKey || k > S.lastKey;
+      var out = k < S.firstKey || k > S.lastKey;
       grid += '<div class="col' + (out ? ' is-out' : '') + '" data-day="' + k + '" style="height:' + gridHeight() + 'px">';
       if (skeleton && !out) {
         var fake = [[9 * 60 + (i % 3) * 60, 12 * 60], [14 * 60 + (i % 2) * 30, 17 * 60 + (i % 4) * 30]];
@@ -822,7 +902,7 @@ svg { display: block; }
         });
         if (S.selected !== null && keyOf(S.selected) === k) {
           var sm = minuteOfDay(S.selected);
-          grid += '<div class="picked" id="picked" style="top:' + (y(sm) + 1) + 'px;height:' + (DURATION / 60 * HOUR_PX - 3) + 'px"><b>1on1</b>' + rangeText(S.selected) + '</div>';
+          grid += '<div class="picked" id="picked" style="top:' + (y(sm) + 1) + 'px;height:' + (DURATION / 60 * HOUR_PX - 3) + 'px"><b>' + esc(S.title) + '</b>' + rangeText(S.selected) + '</div>';
         }
       }
       grid += '<div class="lines"></div>';
@@ -864,7 +944,7 @@ svg { display: block; }
     var y0 = S.miniMonth.y, m0 = S.miniMonth.m;
     var firstKey = y0 + '-' + pad(m0) + '-01';
     var start = weekStartOf(firstKey);
-    var minMonth = parts(msOfKey(S.todayKey)), maxMonth = parts(msOfKey(S.lastKey));
+    var minMonth = parts(msOfKey(S.firstKey)), maxMonth = parts(msOfKey(S.lastKey));
     var canPrev = y0 * 12 + m0 > minMonth.y * 12 + minMonth.m;
     var canNext = y0 * 12 + m0 < maxMonth.y * 12 + maxMonth.m;
     var html = '<div class="mini-head"><span class="mini-title">' + y0 + '年' + m0 + '月</span><span>' +
@@ -896,8 +976,12 @@ svg { display: block; }
   }
 
   function renderAgenda() {
-    var html = '<div class="m-head"><div class="avatar" aria-hidden="true">越</div><div><div class="m-host">越田敦也</div><div class="m-kind">オンライン 1on1</div></div></div>' +
-      '<div class="m-facts"><span class="chip">' + ICON_CLOCK + '60分</span><span class="chip">' + ICON_VIDEO + 'Google Meet</span><span class="chip">' + ICON_GLOBE + '日本時間</span></div>';
+    var html = '<div class="m-head"><div class="avatar" aria-hidden="true">越</div><div><div class="m-host">越田敦也</div><div class="m-kind">' + esc(heading() || 'オンライン予約') + '</div></div></div>' +
+      '<div class="m-facts">' + (minutesText() ? '<span class="chip">' + ICON_CLOCK + minutesText() + '</span>' : '') + '<span class="chip">' + ICON_VIDEO + 'Google Meet</span><span class="chip">' + ICON_GLOBE + '日本時間</span></div>';
+    if (S.phase === 'ready' && S.slots.length) {
+      html += '<button class="soonest m-soonest" type="button" data-soonest><span class="soonest-label">いちばん早い空き</span><span class="soonest-when">' +
+        esc(dayLabel(keyOf(S.slots[0])) + ' ' + hm(S.slots[0])) + '</span></button>';
+    }
     html += '<div class="m-card">';
 
     if (S.phase === 'error') {
@@ -906,10 +990,10 @@ svg { display: block; }
       return;
     }
 
-    var sel = S.dayKey || S.todayKey;
+    var sel = S.dayKey || S.firstKey;
     var sp = parts(msOfKey(sel));
-    html += '<div class="m-month"><h2>' + sp.y + '年' + sp.m + '月</h2></div><div class="strip" id="strip" role="listbox" aria-label="日付">';
-    for (var k = S.todayKey; k <= S.lastKey; k = addDays(k, 1)) {
+    html += '<div class="m-month"><h2 id="stripMonth">' + sp.y + '年' + sp.m + '月</h2></div><div class="strip" id="strip" role="listbox" aria-label="日付">';
+    for (var k = S.firstKey; k <= S.lastKey; k = addDays(k, 1)) {
       var p = parts(msOfKey(k));
       var has = (S.byDay[k] || []).length > 0;
       var cls = 'd' + (has || S.phase === 'loading' ? '' : ' is-none') + (k === sel ? ' is-sel' : '') + (k === S.todayKey ? ' is-today' : '');
@@ -926,7 +1010,7 @@ svg { display: block; }
       if (!list.length) {
         var next = S.slots.filter(function (ms) { return keyOf(ms) > sel; })[0];
         html += '<div class="m-empty"><p>この日は空きがありません</p>' +
-          (next ? '<button class="btn-filled" type="button" data-day-jump="' + keyOf(next) + '">次の空き：' + esc(dayLabel(keyOf(next))) + '</button>' : '') + '</div>';
+          (next ? '<button class="btn-filled" type="button" data-day-jump="' + keyOf(next) + '">次の空き：' + esc(dayLabel(keyOf(next))) + '</button>' : (S.slots.length ? '' : '<p>いまは予約できる時間がありません。日をおいてもう一度ご覧ください。</p>')) + '</div>';
       } else {
         var groups = [['午前', 0, 12 * 60], ['午後', 12 * 60, 18 * 60], ['夜', 18 * 60, 24 * 60]];
         groups.forEach(function (g) {
@@ -946,6 +1030,17 @@ svg { display: block; }
     var strip = $('strip');
     var cur = strip && strip.querySelector('.is-sel');
     if (cur) strip.scrollLeft = Math.max(0, cur.offsetLeft - strip.clientWidth / 2 + cur.clientWidth / 2);
+    // 日付を横に送ったら、見えている月に合わせる
+    if (strip) strip.onscroll = function () {
+      var days = strip.children, edge = strip.scrollLeft + 24;
+      for (var i = 0; i < days.length; i++) {
+        if (days[i].offsetLeft - strip.offsetLeft + days[i].clientWidth > edge) {
+          var v = parts(msOfKey(days[i].getAttribute('data-day')));
+          $('stripMonth').textContent = v.y + '年' + v.m + '月';
+          return;
+        }
+      }
+    };
   }
 
   // ---------- 操作 ----------
@@ -984,6 +1079,26 @@ svg { display: block; }
   }
   function hideGhost() { if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost); ghost = null; }
 
+  // 戻る操作（スマホの戻るボタンなど）で、ページを離れずに開いている小窓だけ閉じる
+  var pushed = false;
+  function pushBack() { if (API && !pushed) { history.pushState({ dialog: true }, ''); pushed = true; } }
+  function popBack() { if (pushed) { pushed = false; history.back(); } }
+  window.addEventListener('popstate', function () {
+    if (!pushed) return;
+    pushed = false;
+    if (S.submitting) { pushBack(); return; }
+    if (!el.done.hidden) closeDone(); else closeSheet();
+  });
+  // 小窓の外へ Tab で抜けない
+  function trapTab(e) {
+    var box = !el.done.hidden ? el.done : (!el.sheet.hidden ? el.sheet : null);
+    if (!box) return;
+    var list = Array.prototype.filter.call(box.querySelectorAll('button, a[href], input:not(.hp), textarea'), function (x) { return !x.disabled && x.offsetParent !== null; });
+    if (!list.length) return;
+    var first = list[0], last = list[list.length - 1], at = document.activeElement;
+    if (!box.contains(at) || (e.shiftKey ? at === first || at === box : at === last)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+  }
+
   var returnFocusMs = null;
   function select(ms) {
     if (!S.iso[ms]) return;
@@ -997,16 +1112,21 @@ svg { display: block; }
   function openSheet() {
     var ms = S.selected;
     el.whenMain.textContent = dayLabel(keyOf(ms));
-    el.whenSub.innerHTML = esc(rangeText(ms)) + '<span class="sep">·</span>60分<span class="sep">·</span>Google Meet';
+    el.whenSub.innerHTML = esc(rangeText(ms)) + '<span class="sep">·</span>' + DURATION + '分<span class="sep">·</span>Google Meet';
     el.formError.classList.remove('show');
     el.sheet.hidden = false;
+    pushBack();
     el.scrim.hidden = false;
     el.scrim.classList.toggle('dim', isMobile());
     // アニメーションをやり直す
     el.sheet.style.animation = 'none'; void el.sheet.offsetWidth; el.sheet.style.animation = '';
     positionSheet();
     if (!isMobile()) {
-      setTimeout(function () { var f = el.form.querySelector(firstEmptyField()); if (f) f.focus(); }, 30);
+      setTimeout(function () {
+        // もう入力を始めていたら、カーソルを動かさない
+        if (el.form.contains(document.activeElement)) return;
+        var f = el.form.querySelector(firstEmptyField()); if (f) f.focus();
+      }, 30);
     } else {
       el.sheet.setAttribute('tabindex', '-1');
       el.sheet.focus({ preventScroll: true });
@@ -1039,6 +1159,7 @@ svg { display: block; }
 
   function closeSheet(keepFocus) {
     if (S.submitting) return;
+    popBack();
     el.sheet.hidden = true;
     el.scrim.hidden = true;
     S.selected = null;
@@ -1112,6 +1233,7 @@ svg { display: block; }
         load({ quiet: true });
         return;
       }
+      if (res.code === 'link_closed') { closeSheet(true); apply({ now: new Date(now()).toISOString(), closed: res.reason }); saveLocal({ closed: res.reason }); return; }
       if (res.code === 'limit_email') { formError('このメールアドレスでは、続けての予約はここまでです。日時を足したいときは、届いた招待メールに返信してください。'); return; }
       if (res.code === 'limit_global') { formError('いま予約が集中しています。1時間ほどおいて、もう一度お試しください。'); return; }
       if (res.code === 'busy') { formError('混み合っています。数秒おいて、もう一度「予約を確定する」を押してください。'); return; }
@@ -1140,11 +1262,14 @@ svg { display: block; }
       '<br>日時を変えたいときは、招待メールに返信してください。';
     el.done.hidden = false;
     el.doneClose.focus();
+    saveMe(b);
     el.form.reset();
+    fillMe();
     S.selected = null;
   }
 
   function closeDone() {
+    popBack();
     el.done.hidden = true;
     render();
     load({ quiet: true });
@@ -1158,9 +1283,12 @@ svg { display: block; }
     toastTimer = setTimeout(function () { el.snackbar.classList.remove('show'); }, 5000);
   }
 
-  function copyMeet() {
-    var url = el.meetLink.href;
-    var ok = function () { toast('Meet の URL をコピーしました'); };
+  function copyMeet() { copyText(el.meetLink.href, 'Meet の URL をコピーしました', el.copy); }
+  function copyAll() {
+    copyText(heading() + '\n' + el.doneWhen.textContent + (el.meetRow.hidden ? '' : '\n' + el.meetLink.href), '日時とURLをコピーしました', $('copyAll'));
+  }
+  function copyText(url, message, from) {
+    var ok = function () { toast(message); };
     var fallback = function () {
       var ta = document.createElement('textarea');
       ta.value = url; ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.opacity = '0'; ta.style.fontSize = '16px';
@@ -1169,8 +1297,8 @@ svg { display: block; }
       var done = false;
       try { done = document.execCommand('copy'); } catch (e) { done = false; }
       document.body.removeChild(ta);
-      el.copy.focus({ preventScroll: true });
-      if (done) ok(); else toast('リンクを長押しして、URL をコピーしてください');
+      from.focus({ preventScroll: true });
+      if (done) ok(); else toast('コピーできませんでした。文字を長押しして選んでください');
     };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, fallback);
     else fallback();
@@ -1180,12 +1308,13 @@ svg { display: block; }
   el.today.onclick = function () { goToWeek(S.todayKey); };
   el.prev.onclick = function () { goToWeek(addDays(S.weekKey, -7)); };
   el.next.onclick = function () { goToWeek(addDays(S.weekKey, 7)); };
-  el.soonest.onclick = function () {
+  function selectSoonest() {
     var ms = S.slots[0];
     if (ms === undefined) return;
     goToDay(keyOf(ms));
     select(ms);
-  };
+  }
+  el.soonest.onclick = selectSoonest;
 
   el.weekGrid.addEventListener('mouseover', function (e) {
     var btn = e.target.closest('.slot');
@@ -1215,6 +1344,7 @@ svg { display: block; }
   });
 
   el.agenda.addEventListener('click', function (e) {
+    if (e.target.closest('[data-soonest]')) { selectSoonest(); return; }
     var t = e.target.closest('[data-ms]');
     if (t) { select(+t.getAttribute('data-ms')); return; }
     var jump = e.target.closest('[data-day-jump]');
@@ -1232,9 +1362,11 @@ svg { display: block; }
   Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) { b.onclick = function () { closeSheet(); }; });
   el.scrim.onclick = function () { closeSheet(); };
   el.copy.onclick = copyMeet;
+  $('copyAll').onclick = copyAll;
   el.doneClose.onclick = closeDone;
 
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Tab') { trapTab(e); return; }
     if (e.key === 'Escape') {
       if (!el.done.hidden) { closeDone(); return; }
       if (!el.sheet.hidden) { closeSheet(); return; }
@@ -1248,7 +1380,7 @@ svg { display: block; }
 
   var onMediaChange = function () {
     hideGhost();
-    if (S.phase === 'ready' && !S.dayKey) S.dayKey = S.slots.length ? keyOf(S.slots[0]) : S.todayKey;
+    if (S.phase === 'ready' && !S.dayKey) S.dayKey = S.slots.length ? keyOf(S.slots[0]) : S.firstKey;
     S.scrollPending = true;
     render();
     if (!el.sheet.hidden) { el.scrim.classList.toggle('dim', isMobile()); positionSheet(); }
@@ -1276,6 +1408,7 @@ svg { display: block; }
     line.style.top = y(nm) + 'px';
   }, 60 * 1000);
 
+  fillMe();
   start();
 })();
 </script>

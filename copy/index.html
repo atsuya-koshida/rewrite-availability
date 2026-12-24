@@ -1,280 +1,689 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
+<!-- 自動で書き出したもの。直すのは rewrite-gas-apps の pages/schedule.html → npm run build:1on1 -->
+<script>window.SCHEDULE_API = "https://script.google.com/macros/s/AKfycbwz2GShqSo1f8quoH0w69f8vsSvvgEBMPS_LOsGyBTMBrqQ6toJ4dO5QVjUqEhpemL7Rw/exec";</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>候補日時コピー</title>
-<!-- 越田さん用。1on1 と同じ空き枠 API を読むだけで、予約や予定には触らない -->
+<meta name="theme-color" content="#f8fafd">
+<title>日程調整</title>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
+/* 色と書体は予約ページ（1on1）とそろえる */
 :root {
   --bg: #f8fafd; --surface: #fff; --primary: #0b57d0; --primary-hover: #0842a0;
-  --soft: #d3e3fd; --on-soft: #041e49; --text: #1f1f1f; --text-2: #444746;
-  --line: #dde3ea; --line-strong: #747775; --error: #b3261e; --success: #146c2e;
+  --soft: #d3e3fd; --on-soft: #041e49; --text: #1f1f1f; --text-2: #444746; --text-3: #6b6e6c;
+  --line: #dde3ea; --line-strong: #8e918f; --error: #b3261e; --success: #146c2e; --success-soft: #c4eed0;
+  --font: Roboto, "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
 }
 * { box-sizing: border-box; }
+html { scroll-padding-bottom: 110px; }
 [hidden] { display: none !important; }
 body {
-  margin: 0; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.6;
-  font-family: Roboto, "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
-  -webkit-text-size-adjust: 100%;
+  margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 var(--font);
+  -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
 }
-main { max-width: 600px; margin: 0 auto; padding: 24px 16px 120px; }
-h1 { font-size: 22px; font-weight: 500; margin: 0 0 4px; }
-h2 { font-size: 15px; font-weight: 700; margin: 0 0 10px; }
-.status { margin: 0 0 20px; color: var(--text-2); font-size: 13px; min-height: 21px; }
-.status.error { color: var(--error); }
-.status button { border: 0; background: none; color: var(--primary); font: inherit; text-decoration: underline; padding: 8px; cursor: pointer; }
-section { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip {
-  min-height: 44px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 10px;
-  background: var(--surface); color: var(--text-2); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer;
-}
-.chip[aria-pressed="true"] { background: var(--soft); border-color: var(--soft); color: var(--on-soft); font-weight: 500; }
-.times .chip[aria-pressed="false"] { text-decoration: line-through; border-style: dashed; }
-.pair { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
-.pair input, .pair select, textarea {
-  width: 100%; min-width: 0; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 10px;
-  background: var(--surface); color: var(--text); font: inherit; font-size: 16px;
-}
-textarea { display: block; resize: vertical; line-height: 1.6; }
-.hint { margin: 0 0 12px; font-size: 13px; color: var(--text-2); }
-.day { display: grid; grid-template-columns: 92px 1fr; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
-.day:first-child { border-top: 0; }
-.day-name { min-height: 44px; border: 0; background: none; padding: 0; text-align: left; font: inherit; font-weight: 500; color: var(--text); cursor: pointer; }
-.day-name.off { color: var(--text-2); text-decoration: line-through; font-weight: 400; }
-pre { margin: 14px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-variant-numeric: tabular-nums; }
-.bar { position: fixed; inset: auto 0 0; background: var(--surface); border-top: 1px solid var(--line); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
-.copy {
-  display: block; width: 100%; max-width: 568px; margin: 0 auto; min-height: 52px; border: 0; border-radius: 26px;
-  background: var(--primary); color: #fff; font: inherit; font-size: 16px; font-weight: 500; cursor: pointer;
-}
-.copy:hover { background: var(--primary-hover); }
-.copy:disabled { background: #e3e3e3; color: #5f6368; cursor: default; }
-.copy.done { background: var(--success); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+h1, h2, h3, p { margin: 0; }
+.page { max-width: 1040px; margin: 0 auto; padding: 0 16px 128px; }
+
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 0 12px; }
+h1 { font-size: 22px; font-weight: 500; }
+.fresh { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--text-2); }
+.icon { width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; display: grid; place-items: center; flex: none; }
+.icon:hover { background: #e9eef6; }
+.icon svg { width: 22px; height: 22px; fill: var(--text-2); }
+.busy svg { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: #e9eef6; border-radius: 24px; padding: 4px; max-width: 520px; margin-bottom: 20px; }
+.tabs button { min-height: 44px; border: 0; border-radius: 20px; background: none; padding: 0 4px; font-size: 14px; font-weight: 500; color: var(--text-2); }
+.tabs button[aria-selected="true"] { background: var(--surface); color: var(--primary); box-shadow: 0 1px 2px rgba(0,0,0,.16); }
+
+.cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.panel { background: var(--surface); border-radius: 24px; padding: 20px; }
+.row { padding: 18px 0; border-top: 1px solid var(--line); }
+.row:first-child, .row[hidden] + .row { padding-top: 0; border-top: 0; }
+.row:last-child { padding-bottom: 0; }
+.label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 10px; }
+.hint { font-size: 13px; color: var(--text-2); margin-top: 8px; }
+.error { font-size: 13px; color: var(--error); margin-top: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"] { background: var(--soft); border-color: var(--soft); color: var(--on-soft); font-weight: 500; }
+.pair { display: flex; align-items: center; gap: 8px; }
+.chips + .pair, .chips + .band { margin-top: 12px; }
+.input { width: 100%; min-width: 0; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); font-size: 16px; }
+input[type=date].input { padding: 8px 6px 8px 10px; letter-spacing: -.02em; }
+input[type=date]::-webkit-calendar-picker-indicator { margin-left: 0; padding: 0; }
+textarea.input { display: block; resize: vertical; line-height: 1.6; }
+.band { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 8px; min-height: 48px; margin-top: 8px; }
+.band label { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 500; cursor: pointer; }
+.band input { width: 20px; height: 20px; accent-color: var(--primary); margin: 0; }
+.band .off { color: var(--text-3); }
+
+.result h2 { font-size: 17px; font-weight: 500; }
+.result .hint { margin: 2px 0 8px; }
+.day { display: grid; grid-template-columns: 92px 1fr; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+.day-name { min-height: 44px; border: 0; background: none; padding: 0; text-align: left; font-weight: 500; }
+button.day-name.off, .times .chip[aria-pressed="false"] { text-decoration: line-through; color: var(--text-3); }
+.times .chip[aria-pressed="false"] { border-style: dashed; }
+.plain { padding: 10px 0; font-variant-numeric: tabular-nums; }
+.plain span { display: inline-block; margin-right: 16px; }
+.nothing { padding: 20px 0; color: var(--text-2); }
+.skel { height: 44px; margin: 9px 0; border-radius: 10px; background: #e9eef6; animation: pulse 1.2s ease-in-out infinite alternate; }
+@keyframes pulse { to { opacity: .45; } }
+.message { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
+.message-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.message-head .label { margin: 0; }
+.lines { margin: 14px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-variant-numeric: tabular-nums; }
+
+.btn { min-height: 48px; padding: 0 22px; border-radius: 24px; border: 1px solid var(--line-strong); background: var(--surface); font-weight: 500; }
+.btn:hover { background: #f2f6fc; }
+.btn.main { background: var(--primary); border-color: var(--primary); color: #fff; }
+.btn.main:hover { background: var(--primary-hover); }
+.btn.main:disabled { background: #e3e3e3; border-color: #e3e3e3; color: #5f6368; cursor: default; }
+.btn.text { border-color: transparent; background: none; color: var(--primary); padding: 0 12px; }
+.action { position: fixed; inset: auto 0 0; z-index: 5; background: var(--surface); border-top: 1px solid var(--line); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+.action .btn { display: block; width: 100%; min-height: 52px; border-radius: 26px; font-size: 16px; }
+
+.links { max-width: 720px; }
+.links h2 { font-size: 15px; font-weight: 500; margin: 28px 0 4px; }
+.links summary { min-height: 44px; margin-top: 20px; padding: 10px 0; font-weight: 500; cursor: pointer; }
+.item { padding: 16px 0; border-top: 1px solid var(--line); }
+.item-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.item h3 { font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
+.state { flex: none; font-size: 13px; color: var(--text-2); }
+.state.open { color: var(--success); font-weight: 500; }
+.item p { font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; }
+.item .booked { color: var(--text); }
+.item-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.item-actions .btn { min-height: 44px; }
+.fixed { background: var(--soft); color: var(--on-soft); border-radius: 20px; padding: 18px 20px; }
+.fixed h3 { font-size: 16px; font-weight: 500; }
+.fixed p { font-size: 14px; }
+.ask { padding: 28px 0; }
+.ask p { margin: 4px 0 16px; color: var(--text-2); }
+.logout { margin-top: 32px; }
+
+dialog { width: min(480px, 100%); max-width: none; border: 0; border-radius: 28px; padding: 28px 24px 24px; color: var(--text); background: var(--surface); box-shadow: 0 8px 28px rgba(0,0,0,.28); }
+dialog::backdrop { background: rgba(0,0,0,.4); }
+dialog h2 { font-size: 22px; font-weight: 500; margin-bottom: 6px; }
+dialog p { color: var(--text-2); }
+dialog .input { margin-top: 16px; }
+dialog .foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+dialog .foot .main { flex: 1 1 180px; }
+.code { font-size: 28px !important; letter-spacing: .3em; text-align: center; font-variant-numeric: tabular-nums; }
+
+.toast { position: fixed; left: 50%; bottom: 100px; z-index: 20; display: flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 32px); padding: 6px 8px 6px 18px; min-height: 52px; border-radius: 12px; background: #303030; color: #fff; transform: translate(-50%, 12px); opacity: 0; visibility: hidden; transition: .2s; }
+.toast.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+.toast span { padding-right: 10px; }
+.toast button { min-height: 40px; border: 0; background: none; color: #a8c7fa; font-weight: 500; white-space: nowrap; }
+
+@media (min-width: 860px) {
+  .page { padding: 0 32px 64px; }
+  header { padding-top: 28px; }
+  .cols { grid-template-columns: 400px minmax(0, 1fr); align-items: start; gap: 40px; }
+  .action { position: sticky; bottom: 0; border: 0; padding: 16px 0; margin-top: 16px; background: linear-gradient(transparent, var(--bg) 20%); }
+  .toast { bottom: 32px; }
+}
+@media (max-width: 859px) {
+  dialog { margin: auto 0 0; width: 100%; border-radius: 28px 28px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 359px) { .tabs button { font-size: 13px; } .panel { padding: 16px 12px; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
-<main>
-  <h1>候補日時コピー</h1>
-  <p class="status" id="status" role="status">空きを読み込んでいます…</p>
-
-  <section>
-    <h2>期間</h2>
-    <div class="chips" id="periods">
-      <button class="chip" type="button" data-days="7">1週間</button>
-      <button class="chip" type="button" data-days="14">2週間</button>
-      <button class="chip" type="button" data-days="30">30日</button>
+<div class="page">
+  <header>
+    <h1>日程調整</h1>
+    <div class="fresh"><span id="status" role="status"></span>
+      <button class="icon" id="reload" type="button" aria-label="空きを読み直す"><svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>
     </div>
-    <div class="pair">
-      <input type="date" id="from" aria-label="いつから"><span>〜</span><input type="date" id="to" aria-label="いつまで">
-    </div>
-  </section>
+  </header>
 
-  <section>
-    <h2>時間帯</h2>
-    <div class="chips" id="bands">
-      <button class="chip" type="button" data-band="7-23">すべて</button>
-      <button class="chip" type="button" data-band="7-12">午前</button>
-      <button class="chip" type="button" data-band="12-18">午後</button>
-      <button class="chip" type="button" data-band="18-23">夜</button>
-    </div>
-    <div class="pair">
-      <select id="hourFrom" aria-label="何時から"></select><span>〜</span><select id="hourTo" aria-label="何時まで"></select>
-    </div>
-  </section>
+  <div class="tabs" role="tablist" aria-label="送り方">
+    <button type="button" role="tab" id="tab-link" data-tab="link" aria-controls="make">予約リンク</button>
+    <button type="button" role="tab" id="tab-copy" data-tab="copy" aria-controls="make">候補日時</button>
+    <button type="button" role="tab" id="tab-list" data-tab="list" aria-controls="list">発行したリンク</button>
+  </div>
 
-  <section>
-    <h2>候補</h2>
-    <p class="hint">いらない時間はタップで外せます。日付をタップすると、その日をまとめて外せます。</p>
-    <div class="times" id="days"></div>
-  </section>
+  <main id="make" role="tabpanel" class="cols">
+    <div class="panel">
+      <div class="row" data-only="link">
+        <label class="label" for="name">予定の名前</label>
+        <input class="input" id="name" maxlength="40" autocomplete="off">
+        <p class="hint">予約ページと、相手のカレンダーに出る名前です。</p>
+        <p class="error" id="nameError" role="alert" hidden></p>
+      </div>
+      <div class="row">
+        <span class="label" id="l-min">長さ</span>
+        <div class="chips" id="minutes" role="group" aria-labelledby="l-min">
+          <button class="chip" type="button" data-v="60">60分</button><button class="chip" type="button" data-v="90">90分</button>
+        </div>
+      </div>
+      <div class="row">
+        <span class="label" id="l-per">期間</span>
+        <div class="chips" id="periods" role="group" aria-labelledby="l-per">
+          <button class="chip" type="button" data-v="7">1週間</button><button class="chip" type="button" data-v="14">2週間</button><button class="chip" type="button" data-v="30">30日</button>
+        </div>
+        <div class="pair"><input class="input" type="date" id="from" aria-label="いつから"><span>〜</span><input class="input" type="date" id="to" aria-label="いつまで"></div>
+        <p class="error" id="periodError" role="alert" hidden></p>
+        <p class="hint" id="farHint" hidden></p>
+      </div>
+      <div class="row">
+        <span class="label" id="l-band">時間帯</span>
+        <div class="chips" id="bands" role="group" aria-labelledby="l-band">
+          <button class="chip" type="button" data-v="420-1380">すべて</button><button class="chip" type="button" data-v="420-720">午前</button><button class="chip" type="button" data-v="720-1080">午後</button><button class="chip" type="button" data-v="1080-1380">夜</button>
+        </div>
+        <div class="band"><label><input type="checkbox" id="weekdayOn">平日</label><div class="pair" id="weekdayPair"><select class="input" id="weekdayFrom" aria-label="平日の何時から"></select><span>〜</span><select class="input" id="weekdayTo" aria-label="平日の何時まで"></select></div><span class="off" id="weekdayOff">出さない</span></div>
+        <div class="band"><label><input type="checkbox" id="weekendOn">土日</label><div class="pair" id="weekendPair"><select class="input" id="weekendFrom" aria-label="土日の何時から"></select><span>〜</span><select class="input" id="weekendTo" aria-label="土日の何時まで"></select></div><span class="off" id="weekendOff">出さない</span></div>
+        <p class="error" id="bandError" role="alert" hidden></p>
+      </div>
+      <div class="row" data-only="link">
+        <span class="label" id="l-once">予約できる回数</span>
+        <div class="chips" id="once" role="group" aria-labelledby="l-once">
+          <button class="chip" type="button" data-v="1">1回だけ</button><button class="chip" type="button" data-v="0">何度でも</button>
+        </div>
+        <p class="hint" id="onceHint"></p>
+      </div>
+    </div>
 
-  <section>
-    <h2>送る文面</h2>
-    <textarea id="intro" rows="4" aria-label="はじめの文"></textarea>
-    <pre id="lines"></pre>
-  </section>
-</main>
-<div class="bar"><button class="copy" id="copy" type="button" disabled>コピー</button></div>
+    <div class="result">
+      <h2 id="count"></h2>
+      <p class="hint" id="countHint"></p>
+      <div class="times" id="days"></div>
+      <div class="message" data-only="copy">
+        <div class="message-head"><label class="label" for="intro">はじめの文</label><button class="btn text" id="introReset" type="button" hidden>元に戻す</button></div>
+        <textarea class="input" id="intro" rows="3"></textarea>
+        <pre class="lines" id="lines"></pre>
+      </div>
+      <div class="action"><button class="btn main" id="go" type="button"></button></div>
+    </div>
+  </main>
+
+  <main id="list" role="tabpanel" aria-labelledby="tab-list" class="links" hidden>
+    <div class="fixed">
+      <h3>いつでも使える予約ページ</h3>
+      <p>60分・30日先まで・何度でも</p>
+      <div class="item-actions"><button class="btn" type="button" id="fixedCopy">URLをコピー</button><a class="btn text" id="fixedOpen" target="_blank" rel="noopener" style="display:inline-grid;place-items:center;text-decoration:none">開く</a></div>
+    </div>
+    <div id="issued"></div>
+  </main>
+</div>
+
+<dialog id="login" aria-labelledby="loginTitle">
+  <form id="loginForm" novalidate>
+    <h2 id="loginTitle">ログイン</h2>
+    <p id="loginText"></p>
+    <input class="input code" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="6桁の番号" hidden>
+    <p class="error" id="loginError" role="alert" hidden></p>
+    <div class="foot">
+      <button class="btn text" type="button" data-close>やめる</button>
+      <button class="btn text" type="button" id="resend" hidden>もう一度送る</button>
+      <button class="btn main" type="submit" id="loginGo"></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="issuedDialog" aria-labelledby="issuedTitle">
+  <h2 id="issuedTitle">リンクを発行しました</h2>
+  <p>この文面をLINEやメールに貼って送れます。</p>
+  <textarea class="input" id="issuedText" rows="6" aria-label="送る文面"></textarea>
+  <div class="foot">
+    <button class="btn text" type="button" data-close>閉じる</button>
+    <button class="btn" type="button" id="issuedUrl">URLだけコピー</button>
+    <button class="btn main" type="button" id="issuedCopy">文面をコピー</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status"><span id="toastText"></span><button type="button" id="toastAction" hidden></button></div>
 
 <script>
 (function () {
   'use strict';
-  var API = 'https://script.google.com/macros/s/AKfycbwz2GShqSo1f8quoH0w69f8vsSvvgEBMPS_LOsGyBTMBrqQ6toJ4dO5QVjUqEhpemL7Rw/exec?action=oneonone_slots';
-  var INTRO = 'オンラインミーティングの候補です！\n下の時間の中で60分、参加できるところを教えてください🙏';
-  var INTRO_KEY = 'copy_intro_v1';
-  var MIN = 60000, DAY = 86400000;
+  var API = window.SCHEDULE_API;
+  var MIN = 60000, DAY = 86400000, OPEN = 420, CLOSE = 1380, AHEAD = 30, MAX_DAYS = 180;
+  var PAGE = new URL('../1on1/', location.href).href;
   var $ = function (id) { return document.getElementById(id); };
-  var slots = [], minutes = 60, off = {}, ready = false, loadedAt = 0, loading = false, copyTimer;
 
-  // 日本時間は足し算で求める（端末の時間帯に左右されないように）
+  // ---------- 日付（日本時間を足し算で求める。端末の時間帯に左右されない） ----------
   function jst(ms) { return new Date(ms + 9 * 60 * MIN).toISOString(); }
   function dateOf(ms) { return jst(ms).slice(0, 10); }
-  function timeOf(ms) { return jst(ms).slice(11, 16); }
-  function label(date) {
-    var d = new Date(date + 'T00:00:00Z');
-    return (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + '（' + '日月火水木金土'[d.getUTCDay()] + '）';
+  function plusDays(n) { return dateOf(Date.now() + n * DAY); }
+  function dow(date) { return new Date(date + 'T00:00:00Z').getUTCDay(); }
+  function md(date) { return Number(date.slice(5, 7)) + '/' + Number(date.slice(8)); }
+  function label(date) { return md(date) + '（' + '日月火水木金土'[dow(date)] + '）'; }
+  function hm(m) { return Math.floor(m / 60) + ':' + ('0' + m % 60).slice(-2); }
+  function minuteOf(ms) { var t = jst(ms); return t.slice(11, 13) * 60 + Number(t.slice(14, 16)); }
+
+  // ---------- 覚え（この端末だけ） ----------
+  function read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
+  function write(key, v) { try { if (v === null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* 使えなくても困らない */ } }
+
+  var saved = read('schedule-form') || {};
+  var F = {
+    name: saved.name || 'コーチングセッション',
+    minutes: saved.minutes === 60 ? 60 : 90,
+    days: saved.days || 14,                 // 期間の選び方。日付を直接選んだら 0
+    from: plusDays(0), to: '',
+    weekday: band(saved.weekday), weekend: band(saved.weekend),
+    once: saved.once !== false
+  };
+  F.to = plusDays(F.days);
+  function band(b) { return b && b.from >= OPEN && b.to <= CLOSE ? { on: b.on !== false, from: b.from, to: b.to } : { on: true, from: OPEN, to: CLOSE }; }
+  function remember() { write('schedule-form', { name: F.name, minutes: F.minutes, days: F.days, weekday: F.weekday, weekend: F.weekend, once: F.once }); }
+
+  var intro = read('schedule-intro');        // 自分で直した文。null なら決まった文
+  var token = read('schedule-token');
+  var tab = 'link', off = {}, links = null, linksError = false;
+  var data = {};                             // 長さ -> { slots, ready, at, loading, error }
+
+  // ---------- 通信 ----------
+  function getSlots(minutes, fresh) {
+    return fetch(API + '?action=oneonone_slots&minutes=' + minutes + (fresh ? '&fresh=1' : '') + '&t=' + Date.now(), { credentials: 'omit', cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function (d) {
+        // 長さを知らない古いサーバーの答えを、90分の空きとして出さない
+        if (!Array.isArray(d.slots) || d.durationMinutes !== minutes) throw new Error('bad data');
+        return d;
+      });
+  }
+  function post(body) {
+    return fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify(body) })
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function (d) {
+        if (d.code === 'auth') { token = null; links = null; write('schedule-token', null); }
+        return d;
+      });
   }
 
+  // 前の結果を先に見せ、最新が届くまではコピーさせない
+  function load(minutes) {
+    var d = data[minutes] = data[minutes] || { slots: [] };
+    if (d.loading) return;
+    d.loading = true; d.ready = false; d.error = false;
+    var put = function (res) { d.slots = res.slots.map(Date.parse).sort(function (a, b) { return a - b; }); d.shown = true; };
+    render();
+    getSlots(minutes, false).then(function (res) {
+      put(res);
+      if (!res.stale) return;
+      render();
+      return getSlots(minutes, true).then(put);
+    }).then(function () { d.ready = true; d.at = Date.now(); }, function (e) { console.error(e); d.error = true; })
+      .then(function () { d.loading = false; render(); });
+  }
+  function ensure() {
+    var d = data[F.minutes];
+    if (!d || (!d.loading && Date.now() - (d.at || 0) > 3 * MIN)) load(F.minutes);
+  }
+
+  // ---------- 条件に合う空き ----------
+  function problems() {
+    var p = {};
+    if (!F.from || !F.to) p.period = '日付を選んでください。';
+    else if (F.from > F.to) p.period = '終わりの日を、始まりの日より後にしてください。';
+    else if (F.to < plusDays(0)) p.period = '今日より後の日を選んでください。';
+    else if (F.to > plusDays(MAX_DAYS)) p.period = '180日先までの日を選んでください。';
+    if (!F.weekday.on && !F.weekend.on) p.band = '平日か土日のどちらかを選んでください。';
+    else if ([F.weekday, F.weekend].some(function (b) { return b.on && b.to - b.from < F.minutes; })) p.band = F.minutes + '分が入る時間帯にしてください。';
+    return p;
+  }
   // 30分おきに続いている開始時刻を、ひとつの時間帯にまとめる
-  function ranges() {
-    var from = $('from').value, to = $('to').value;
-    var h1 = $('hourFrom').value * 60, h2 = $('hourTo').value * 60;
+  function openDays() {
     var days = [];
-    slots.forEach(function (s) {
-      var date = dateOf(s), t = timeOf(s), m = t.slice(0, 2) * 60 + Number(t.slice(3));
-      if ((from && date < from) || (to && date > to) || m < h1 || m + minutes > h2) return;
+    ((data[F.minutes] || {}).slots || []).forEach(function (s) {
+      var date = dateOf(s), m = minuteOf(s), w = dow(date), b = w === 0 || w === 6 ? F.weekend : F.weekday;
+      if (date < F.from || date > F.to || !b.on || m < b.from || m + F.minutes > b.to) return;
       var day = days[days.length - 1];
       if (!day || day.date !== date) days.push(day = { date: date, list: [] });
       var last = day.list[day.list.length - 1];
-      if (last && s - last.lastStart === 30 * MIN) { last.lastStart = s; last.end = s + minutes * MIN; }
-      else day.list.push({ start: s, lastStart: s, end: s + minutes * MIN });
+      if (last && s - last.start0 === 30 * MIN) { last.start0 = s; last.to = m + F.minutes; }
+      else day.list.push({ start0: s, from: m, to: m + F.minutes });
     });
-    days.forEach(function (d) { d.list.forEach(function (r) { r.key = r.start + '-' + r.end; r.text = timeOf(r.start) + '〜' + timeOf(r.end); }); });
+    days.forEach(function (d) { d.list.forEach(function (r) { r.text = hm(r.from) + '〜' + hm(r.to); r.key = d.date + ' ' + r.text; }); });
     return days;
   }
-
-  function lines(days) {
+  function linesOf(days) {
     return days.map(function (d) {
       var on = d.list.filter(function (r) { return !off[r.key]; });
       return on.length ? label(d.date) + on.map(function (r) { return r.text; }).join(' / ') : '';
     }).filter(Boolean).join('\n');
   }
+  function defaultIntro() { return 'オンラインミーティングの候補です！\n下の時間の中で' + F.minutes + '分、参加できるところを教えてください🙏'; }
+
+  // ---------- 描画 ----------
+  function make(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; }
+  function press(id, value) { Array.prototype.forEach.call($(id).children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === String(value))); }); }
+  function say(id, text) { $(id).textContent = text || ''; $(id).hidden = !text; }
 
   function render() {
-    var days = ranges(), box = $('days');
+    ['link', 'copy', 'list'].forEach(function (t) {
+      $('tab-' + t).setAttribute('aria-selected', String(t === tab));
+      $('tab-' + t).tabIndex = t === tab ? 0 : -1;
+    });
+    $('make').hidden = tab === 'list'; $('list').hidden = tab !== 'list';
+    if (tab !== 'list') $('make').setAttribute('aria-labelledby', 'tab-' + tab);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-only]'), function (e) { e.hidden = e.dataset.only !== tab; });
+    renderStatus();
+    if (tab === 'list') { renderLinks(); return; }
+
+    var p = problems();
+    press('minutes', F.minutes); press('periods', F.days); press('once', F.once ? 1 : 0);
+    if ($('from').value !== F.from) $('from').value = F.from;
+    if ($('to').value !== F.to) $('to').value = F.to;
+    var bandsOn = [F.weekday, F.weekend].filter(function (b) { return b.on; });
+    var first = bandsOn[0];
+    press('bands', first && bandsOn.every(function (b) { return b.from === first.from && b.to === first.to; }) ? first.from + '-' + first.to : '');
+    ['weekday', 'weekend'].forEach(function (k) {
+      $(k + 'On').checked = F[k].on; $(k + 'Pair').hidden = !F[k].on; $(k + 'Off').hidden = F[k].on;
+      $(k + 'From').value = F[k].from; $(k + 'To').value = F[k].to;
+    });
+    say('periodError', p.period); say('bandError', p.band);
+    say('farHint', !p.period && F.to > plusDays(AHEAD) ? (tab === 'link' ? '予約できるのは30日先までです。それより先の日は、近づくと順に選べるようになります。' : '候補に出せるのは30日先までです。') : '');
+    $('onceHint').textContent = F.once ? '予約が入ると、このリンクは自動で締め切ります。' : '期間が終わるか、停止するまで使えます。';
+    renderResult(p);
+  }
+
+  function renderStatus() {
+    var d = data[F.minutes] || {};
+    var text = d.loading ? '確認中…' : d.error ? '' : d.at ? jst(d.at).slice(11, 16).replace(/^0/, '') + ' 時点の空き' : '';
+    if ($('status').textContent !== text) $('status').textContent = text;
+    $('reload').classList.toggle('busy', Boolean(d.loading));
+    document.querySelector('.fresh').style.visibility = tab === 'list' ? 'hidden' : '';
+  }
+
+  function renderResult(p) {
+    var d = data[F.minutes] || {}, box = $('days'), bad = p.period || p.band;
+    var days = bad ? [] : openDays();
+    var focus = document.activeElement && document.activeElement.dataset.pick;
     box.textContent = '';
-    days.forEach(function (d) {
-      var row = document.createElement('div'); row.className = 'day';
-      var allOff = d.list.every(function (r) { return off[r.key]; });
-      var name = document.createElement('button');
-      name.type = 'button'; name.className = 'day-name' + (allOff ? ' off' : ''); name.textContent = label(d.date);
-      name.setAttribute('aria-pressed', String(!allOff));
-      name.dataset.day = d.date;
-      row.appendChild(name);
-      var chips = document.createElement('div'); chips.className = 'chips';
-      d.list.forEach(function (r) {
-        var b = document.createElement('button');
-        b.type = 'button'; b.className = 'chip'; b.textContent = r.text; b.dataset.key = r.key;
-        b.setAttribute('aria-pressed', String(!off[r.key]));
-        chips.appendChild(b);
-      });
-      row.appendChild(chips); box.appendChild(row);
-    });
-    if (!days.length) box.textContent = slots.length || ready ? 'この条件に合う空きはありません。期間か時間帯を広げてください。' : '';
-    var text = lines(days);
-    $('lines').textContent = text;
-    $('copy').disabled = !ready || !text;
-    resetCopy();
-    mark('periods', function (b) { return $('from').value === dateOf(Date.now()) && $('to').value === dateOf(Date.now() + b.dataset.days * DAY); });
-    mark('bands', function (b) { return b.dataset.band === $('hourFrom').value + '-' + $('hourTo').value; });
-  }
-  function mark(id, test) {
-    Array.prototype.forEach.call($(id).children, function (b) { b.setAttribute('aria-pressed', String(test(b))); });
-  }
-  function resetCopy() { clearTimeout(copyTimer); $('copy').textContent = 'コピー'; $('copy').classList.remove('done'); }
-
-  function status(text, isError) {
-    var s = $('status'); s.textContent = text; s.classList.toggle('error', !!isError);
-    if (isError) {
-      var b = document.createElement('button'); b.type = 'button'; b.textContent = '読み直す';
-      b.onclick = function () { load(); }; s.appendChild(b);
+    $('countHint').textContent = '';
+    if (bad) {
+      $('count').textContent = '条件を直すと、空きが出ます';
+    } else if (d.error) {
+      $('count').textContent = '空きを読み込めませんでした';
+      var retry = make('button', 'btn', 'もう一度読み込む'); retry.onclick = function () { load(F.minutes); };
+      var wrap = make('div', 'nothing'); wrap.appendChild(retry); box.appendChild(wrap);
+    } else if (!d.shown) {
+      $('count').textContent = '空きを読み込んでいます…';
+      for (var i = 0; i < 5; i++) box.appendChild(make('div', 'skel'));
+    } else if (!days.length) {
+      $('count').textContent = 'この条件に合う空きはありません';
+      box.appendChild(make('p', 'nothing', '期間か時間帯を広げてください。'));
+    } else {
+      $('count').textContent = '空きがある日は' + days.length + '日';
+      $('countHint').textContent = tab === 'link' ? '予約ページに出る時間です。移動時間も入れて計算しています。' : 'いらない時間はタップで外せます。日付をタップすると、その日をまとめて外せます。';
+      days.forEach(function (day) { box.appendChild(tab === 'link' ? plainDay(day) : pickDay(day)); });
     }
+    if (focus) { var again = box.querySelector('[data-pick="' + focus + '"]'); if (again) again.focus({ preventScroll: true }); }
+
+    var lines = d.error ? '' : linesOf(days);
+    $('lines').textContent = lines;
+    if (document.activeElement !== $('intro')) $('intro').value = intro === null ? defaultIntro() : intro;
+    $('introReset').hidden = intro === null;
+    var go = $('go');
+    if (creating) { go.textContent = '発行しています…'; go.disabled = true; }
+    else if (tab === 'link') { go.textContent = 'リンクを発行する'; go.disabled = Boolean(bad); }
+    else { go.textContent = d.loading && lines ? '最新の空きを確認しています…' : '候補日時をコピー'; go.disabled = !d.ready || !lines; }
   }
-  function get(q) {
-    return fetch(API + q + '&t=' + Date.now(), { credentials: 'omit', cache: 'no-store' }).then(function (r) {
-      if (!r.ok) throw new Error('http ' + r.status);
-      return r.json();
-    }).then(function (d) {
-      if (!Array.isArray(d.slots)) throw new Error('bad data');
-      slots = d.slots.map(Date.parse).sort(function (a, b) { return a - b; });
-      minutes = d.durationMinutes || 60;
-      return d;
+  function plainDay(day) {
+    var row = make('div', 'day'), times = make('div', 'plain');
+    row.appendChild(make('div', 'plain', label(day.date))).style.fontWeight = 500;
+    day.list.forEach(function (r) { times.appendChild(make('span', '', r.text)); });
+    row.appendChild(times); return row;
+  }
+  function pickDay(day) {
+    var row = make('div', 'day'), all = day.list.some(function (r) { return !off[r.key]; });
+    var name = make('button', 'day-name' + (all ? '' : ' off'), label(day.date));
+    name.setAttribute('aria-pressed', String(all)); name.dataset.pick = day.date;
+    name.onclick = function () { day.list.forEach(function (r) { off[r.key] = all; }); render(); };
+    var chips = make('div', 'chips');
+    day.list.forEach(function (r) {
+      var b = make('button', 'chip', r.text);
+      b.setAttribute('aria-pressed', String(!off[r.key])); b.dataset.pick = r.key;
+      b.onclick = function () { off[r.key] = !off[r.key]; render(); };
+      chips.appendChild(b);
     });
-  }
-  // 前の結果を先に見せ、最新が届くまではコピーさせない
-  function load() {
-    if (loading) return;
-    loading = true; ready = false;
-    status(slots.length ? '最新の空きを確かめています…' : '空きを読み込んでいます…');
-    render();
-    get('').then(function (d) {
-      if (!d.stale) return;
-      status('最新の空きを確かめています…'); render();
-      return get('&fresh=1');
-    }).then(function () {
-      ready = true; loadedAt = Date.now();
-      status(timeOf(loadedAt) + ' 時点の空きです（移動時間込み）');
-    }).catch(function () {
-      status('空きを読み込めませんでした。', true);
-    }).then(function () { loading = false; render(); });
+    row.appendChild(name); row.appendChild(chips); return row;
   }
 
-  function copyText(text) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(text).catch(function () { return oldCopy(text); });
-    }
-    return Promise.resolve().then(function () { return oldCopy(text); });
+  // ---------- 発行したリンク ----------
+  function urlOf(l) { return PAGE + '?k=' + l.id; }
+  function messageOf(l) {
+    return l.name + 'の日程調整をお願いします！\n下のリンクから、ご都合のよい時間を選んでください（' + l.minutes + '分・Google Meet）。\n' + urlOf(l);
   }
+  function bandText(l) {
+    var t = function (b) { return hm(b[0]) + '〜' + hm(b[1]); };
+    if (l.weekday && l.weekend) return String(l.weekday) === String(l.weekend) ? '毎日 ' + t(l.weekday) : '平日 ' + t(l.weekday) + '、土日 ' + t(l.weekend);
+    return l.weekday ? '平日だけ ' + t(l.weekday) : '土日だけ ' + t(l.weekend);
+  }
+  var STATE = { open: '受付中', stopped: '停止中', used: '予約済み', expired: '期間終了' };
+
+  function renderLinks() {
+    var box = $('issued');
+    var opened = (box.querySelector('details') || {}).open;
+    box.textContent = '';
+    if (!token) {
+      var ask = make('div', 'ask');
+      ask.appendChild(make('h2', '', '発行したリンクを見るにはログインが必要です'));
+      ask.appendChild(make('p', '', 'メールに届く6桁の番号でログインします。この端末では180日間そのまま使えます。'));
+      var b = make('button', 'btn main', 'ログイン'); b.onclick = function () { openLogin(loadLinks); };
+      ask.appendChild(b); box.appendChild(ask); return;
+    }
+    if (linksError) {
+      var err = make('div', 'ask'); err.appendChild(make('h2', '', 'リンクを読み込めませんでした'));
+      var again = make('button', 'btn', 'もう一度読み込む'); again.onclick = loadLinks; err.appendChild(again); box.appendChild(err); return;
+    }
+    if (!links) { for (var i = 0; i < 3; i++) box.appendChild(make('div', 'skel')); return; }
+
+    var active = links.filter(function (l) { return l.state === 'open'; });
+    var rest = links.filter(function (l) { return l.state !== 'open'; });
+    box.appendChild(make('h2', '', '受付中のリンク'));
+    if (!active.length) {
+      var none = make('div', 'ask'); none.appendChild(make('p', '', '受付中のリンクはありません。'));
+      var go = make('button', 'btn main', '予約リンクを作る'); go.onclick = function () { setTab('link'); }; none.appendChild(go); box.appendChild(none);
+    }
+    active.forEach(function (l) { box.appendChild(linkItem(l)); });
+    if (rest.length) {
+      var more = make('details'); more.open = Boolean(opened);
+      more.appendChild(make('summary', '', '終わったリンク（' + rest.length + '件）'));
+      rest.forEach(function (l) { more.appendChild(linkItem(l)); });
+      box.appendChild(more);
+    }
+    var out = make('button', 'btn text logout', 'この端末からログアウト');
+    out.onclick = function () {
+      out.disabled = true;
+      post({ action: 'link_logout', token: token }).then(function (r) {
+        if (!r.ok && r.code !== 'auth') throw new Error(r.code);
+        token = null; links = null; write('schedule-token', null); render(); toast('ログアウトしました');
+      }).catch(function () { out.disabled = false; toast('ログアウトできませんでした。もう一度お試しください。'); });
+    };
+    box.appendChild(out);
+  }
+  function linkItem(l) {
+    var item = make('article', 'item'), top = make('div', 'item-top');
+    top.appendChild(make('h3', '', l.name)); top.appendChild(make('span', 'state ' + l.state, STATE[l.state])); item.appendChild(top);
+    item.appendChild(make('p', '', l.minutes + '分、' + label(l.from) + '〜' + label(l.to) + '、' + (l.once ? '1回だけ' : '何度でも')));
+    item.appendChild(make('p', '', bandText(l)));
+    if (l.last) {
+      var s = Date.parse(l.last.start);
+      item.appendChild(make('p', 'booked', (l.count > 1 ? '予約' + l.count + '件。最新は ' : '予約: ') + l.last.name + '様 ' + label(dateOf(s)) + hm(minuteOf(s)) + '〜'));
+    }
+    var acts = make('div', 'item-actions');
+    if (l.state === 'open') {
+      var c = make('button', 'btn', '文面をコピー'); c.onclick = function () { copy(messageOf(l), '文面をコピーしました'); }; acts.appendChild(c);
+      var u = make('button', 'btn text', 'URLだけ'); u.setAttribute('aria-label', 'URLだけコピー'); u.onclick = function () { copy(urlOf(l), 'URLをコピーしました'); }; acts.appendChild(u);
+      var x = make('button', 'btn text', '停止'); x.onclick = function () { x.disabled = true; setStopped(l, true); }; acts.appendChild(x);
+    } else if (l.state !== 'expired') {
+      var o = make('button', 'btn', '再開'); o.onclick = function () { o.disabled = true; setStopped(l, false); }; acts.appendChild(o);
+    }
+    if (acts.children.length) item.appendChild(acts);
+    return item;
+  }
+  function loadLinks() {
+    if (!token) { render(); return; }
+    linksError = false; render();
+    post({ action: 'link_list', token: token }).then(function (r) {
+      if (r.ok) links = r.links; else if (r.code !== 'auth') linksError = true;
+    }).catch(function () { linksError = true; }).then(render);
+  }
+  function setStopped(l, stopped) {
+    post({ action: 'link_set', token: token, id: l.id, stopped: stopped }).then(function (r) {
+      if (!r.ok) { if (r.code !== 'auth') throw new Error(r.code); render(); return; }
+      links = (links || []).map(function (x) { return x.id === l.id ? r.link : x; });
+      render();
+      // 予約済みのリンクは、停止し直しても元の「予約済み」には戻らないので「元に戻す」を出さない
+      toast(stopped ? 'リンクを停止しました' : 'リンクを再開しました', stopped ? '元に戻す' : '', function () { setStopped(l, false); });
+    }).catch(function () { render(); toast('変更できませんでした。もう一度お試しください。'); });
+  }
+
+  // ---------- 発行 ----------
+  var creating = false;
+  function create() {
+    F.name = $('name').value.replace(/\s+/g, ' ').trim();
+    var bad = !F.name ? '予定の名前を入れてください。' : /https?:|:\/\/|www\.|[<>]/i.test(F.name) ? '名前にURLや < > は使えません。' : '';
+    say('nameError', bad);
+    if (bad) { $('name').focus(); return; }
+    if (!token) { openLogin(create); return; }
+    if (creating) return;
+    creating = true; remember(); render();
+    var b = function (x) { return x.on ? [x.from, x.to] : null; };
+    post({ action: 'link_create', token: token, link: { name: F.name, minutes: F.minutes, from: F.from, to: F.to, weekday: b(F.weekday), weekend: b(F.weekend), once: F.once } }).then(function (r) {
+      creating = false; render();
+      if (r.ok) {
+        if (links) links.unshift(r.link);
+        current = r.link; $('issuedText').value = messageOf(r.link); $('issuedDialog').showModal(); $('issuedCopy').focus();
+      } else if (r.code === 'auth') openLogin(create);
+      else if (r.code === 'invalid' && r.field === 'name') say('nameError', 'この名前は使えません。別の名前にしてください。');
+      else if (r.code === 'full') toast('リンクがいっぱいです。');
+      else toast('発行できませんでした。もう一度お試しください。');
+    }).catch(function () { creating = false; render(); toast('通信できませんでした。もう一度お試しください。'); });
+  }
+  var current = null;
+
+  // ---------- ログイン ----------
+  var afterLogin = null, codeSent = false, loginBusy = false;
+  function openLogin(next) { afterLogin = next; codeSent = false; loginBusy = false; $('code').value = ''; say('loginError', ''); renderLogin(); if (!$('login').open) $('login').showModal(); $('loginGo').focus(); }
+  function renderLogin() {
+    $('loginText').textContent = codeSent ? 'メールに届いた6桁の番号を入れてください。10分以内なら使えます。' : '本人確認のため、Googleカレンダーと同じアカウントのメールに6桁の番号を送ります。';
+    $('code').hidden = !codeSent; $('resend').hidden = !codeSent;
+    $('loginGo').textContent = loginBusy ? (codeSent ? '確認しています…' : '送っています…') : (codeSent ? 'ログイン' : '番号を送る');
+    $('loginGo').disabled = $('resend').disabled = loginBusy;
+  }
+  function sendCode() {
+    if (loginBusy) return;
+    loginBusy = true; say('loginError', ''); renderLogin();
+    post({ action: 'link_login_start' }).then(function (r) {
+      if (r.ok) codeSent = true;
+      else say('loginError', r.code === 'limit' ? '番号を送れる回数を超えました。1時間ほどおいてください。' : '番号を送れませんでした。もう一度お試しください。');
+    }).catch(function () { say('loginError', '通信できませんでした。もう一度お試しください。'); })
+      .then(function () { loginBusy = false; renderLogin(); if (codeSent) $('code').focus(); });
+  }
+  function sendLogin() {
+    if (loginBusy) return;
+    // 全角で入れても通るように
+    var code = $('code').value.normalize('NFKC').replace(/\D/g, '');
+    if (code.length !== 6) { say('loginError', '6桁の番号を入れてください。'); $('code').focus(); return; }
+    loginBusy = true; say('loginError', ''); renderLogin();
+    post({ action: 'link_login', code: code }).then(function (r) {
+      loginBusy = false;
+      if (r.ok) { token = r.token; write('schedule-token', token); $('login').close(); render(); var next = afterLogin; afterLogin = null; if (next) next(); return; }
+      $('code').value = '';
+      say('loginError', r.code === 'code_wrong' ? '番号が違います。もう一度入れてください。' : r.code === 'code_expired' ? 'この番号はもう使えません。「もう一度送る」を押してください。' : 'ログインできませんでした。もう一度お試しください。');
+      renderLogin(); $('code').focus();
+    }).catch(function () { loginBusy = false; say('loginError', '通信できませんでした。もう一度お試しください。'); renderLogin(); });
+  }
+
+  // ---------- コピーとお知らせ ----------
   function oldCopy(text) {
-    var t = document.createElement('textarea');
-    t.value = text; t.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.appendChild(t);
-    t.select(); var ok = document.execCommand('copy'); t.remove();
+    // dialog を開いている間は、その中でないと選べない
+    var host = document.querySelector('dialog[open]') || document.body, back = document.activeElement;
+    var t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px';
+    host.appendChild(t); t.select(); var ok = document.execCommand('copy'); t.remove(); if (back) back.focus({ preventScroll: true });
     if (!ok) throw new Error('copy');
   }
-
-  for (var h = 7; h <= 23; h++) {
-    $('hourFrom').add(new Option(h + ':00', h)); $('hourTo').add(new Option(h + ':00', h));
+  function copy(text, done) {
+    var p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(text).catch(function () { oldCopy(text); }) : Promise.resolve().then(function () { oldCopy(text); });
+    return p.then(function () { toast(done); return true; }, function () { toast('コピーできませんでした。文字を長押しして選んでください。'); return false; });
   }
-  $('hourTo').value = 23;
-  $('from').value = dateOf(Date.now()); $('to').value = dateOf(Date.now() + 14 * DAY);
-  ['from', 'to'].forEach(function (id) { $(id).min = dateOf(Date.now()); $(id).max = dateOf(Date.now() + 30 * DAY); });
-  var saved = null;
-  try { saved = localStorage.getItem(INTRO_KEY); } catch (e) { /* 使えなくても困らない */ }
-  $('intro').value = saved === null ? INTRO : saved;
+  var toastTimer;
+  function toast(text, action, run) {
+    $('toastText').textContent = text; $('toastAction').hidden = !action; $('toastAction').textContent = action || '';
+    $('toastAction').onclick = function () { $('toast').classList.remove('show'); run(); };
+    $('toast').classList.add('show'); clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { $('toast').classList.remove('show'); }, action ? 7000 : 3000);
+  }
 
-  $('periods').onclick = function (e) {
-    var b = e.target.closest('button'); if (!b) return;
-    $('from').value = dateOf(Date.now()); $('to').value = dateOf(Date.now() + b.dataset.days * DAY); off = {}; render();
+  // ---------- 操作 ----------
+  function setTab(t, keep) {
+    tab = t; if (!keep) history.replaceState(null, '', '#' + t);
+    render(); window.scrollTo(0, 0);
+    if (t === 'list') loadLinks(); else ensure();
+  }
+  function changed() { off = {}; remember(); render(); ensure(); }
+
+  Array.prototype.forEach.call(document.querySelectorAll('[role=tab]'), function (b, i, all) {
+    b.onclick = function () { setTab(b.dataset.tab); };
+    b.onkeydown = function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
+      var n = all[(i + d + all.length) % all.length]; e.preventDefault(); setTab(n.dataset.tab); n.focus();
+    };
+  });
+  function chips(id, fn) { $(id).onclick = function (e) { var b = e.target.closest('button'); if (b) { fn(b.dataset.v); changed(); } }; }
+  chips('minutes', function (v) { F.minutes = Number(v); });
+  chips('periods', function (v) { F.days = Number(v); F.from = plusDays(0); F.to = plusDays(F.days); });
+  chips('once', function (v) { F.once = v === '1'; });
+  chips('bands', function (v) {
+    var p = v.split('-').map(Number);
+    if (!F.weekday.on && !F.weekend.on) F.weekday.on = F.weekend.on = true;
+    [F.weekday, F.weekend].forEach(function (b) { if (b.on) { b.from = p[0]; b.to = p[1]; } });
+  });
+  ['from', 'to'].forEach(function (id) {
+    $(id).min = plusDays(0); $(id).max = plusDays(MAX_DAYS);
+    $(id).onchange = function () { F[id] = this.value; F.days = 0; changed(); };
+  });
+  ['weekday', 'weekend'].forEach(function (k) {
+    for (var m = OPEN; m <= CLOSE; m += 30) { $(k + 'From').add(new Option(hm(m), m)); $(k + 'To').add(new Option(hm(m), m)); }
+    $(k + 'On').onchange = function () { F[k].on = this.checked; changed(); };
+    $(k + 'From').onchange = function () { F[k].from = Number(this.value); changed(); };
+    $(k + 'To').onchange = function () { F[k].to = Number(this.value); changed(); };
+  });
+  $('name').value = F.name;
+  $('name').oninput = function () { F.name = this.value; say('nameError', ''); remember(); };
+  $('intro').oninput = function () { intro = this.value; write('schedule-intro', intro); $('introReset').hidden = false; };
+  $('introReset').onclick = function () { intro = null; write('schedule-intro', null); render(); $('intro').focus(); };
+  $('reload').onclick = function () { load(F.minutes); };
+  $('go').onclick = function () {
+    if (tab === 'link') { create(); return; }
+    var head = $('intro').value.trim();
+    copy((head ? head + '\n\n' : '') + $('lines').textContent, '候補日時をコピーしました');
   };
-  $('bands').onclick = function (e) {
-    var b = e.target.closest('button'); if (!b) return;
-    var p = b.dataset.band.split('-'); $('hourFrom').value = p[0]; $('hourTo').value = p[1]; off = {}; render();
-  };
-  ['from', 'to', 'hourFrom', 'hourTo'].forEach(function (id) { $(id).onchange = function () { off = {}; render(); }; });
-  $('days').onclick = function (e) {
-    var b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.key) off[b.dataset.key] = !off[b.dataset.key];
-    else ranges().forEach(function (d) {
-      if (d.date !== b.dataset.day) return;
-      var turnOff = !d.list.every(function (r) { return off[r.key]; });
-      d.list.forEach(function (r) { off[r.key] = turnOff; });
-    });
-    var pick = b.dataset.key ? '[data-key="' + b.dataset.key + '"]' : '[data-day="' + b.dataset.day + '"]';
-    render();
-    var again = $('days').querySelector(pick); if (again) again.focus({ preventScroll: true });
-  };
-  $('intro').oninput = function () {
-    try { localStorage.setItem(INTRO_KEY, this.value); } catch (e) { /* 使えなくても困らない */ }
-    resetCopy();
-  };
-  $('copy').onclick = function () {
-    var intro = $('intro').value.trim(), text = (intro ? intro + '\n\n' : '') + $('lines').textContent;
-    copyText(text).then(function () {
-      $('copy').textContent = 'コピーしました'; $('copy').classList.add('done');
-      clearTimeout(copyTimer); copyTimer = setTimeout(resetCopy, 2500);
-    }).catch(function () { $('copy').textContent = 'コピーできませんでした。もう一度押してください'; });
-  };
+  $('fixedOpen').href = PAGE;
+  $('fixedCopy').onclick = function () { copy(PAGE, 'URLをコピーしました'); };
+  $('issuedCopy').onclick = function () { copy($('issuedText').value, '文面をコピーしました').then(function (ok) { if (ok) $('issuedDialog').close(); }); };
+  $('issuedUrl').onclick = function () { copy(urlOf(current), 'URLをコピーしました').then(function (ok) { if (ok) $('issuedDialog').close(); }); };
+  $('loginForm').onsubmit = function (e) { e.preventDefault(); if (codeSent) sendLogin(); else sendCode(); };
+  $('code').oninput = function () { if (this.value.normalize('NFKC').replace(/\D/g, '').length === 6) sendLogin(); };
+  $('resend').onclick = sendCode;
+  Array.prototype.forEach.call(document.querySelectorAll('dialog'), function (d) {
+    d.querySelector('[data-close]').onclick = function () { d.close(); };
+  });
   // 開きっぱなしで戻ってきたら読み直す
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && loadedAt && Date.now() - loadedAt > 3 * MIN) load();
+    if (document.hidden) return;
+    if (F.days) { F.from = plusDays(0); F.to = plusDays(F.days); }
+    if (tab === 'list') { if (token) loadLinks(); } else ensure();
   });
-  load();
+  window.addEventListener('hashchange', function () { var h = location.hash.slice(1); if ($('tab-' + h)) setTab(h, true); });
+  setTab(/^#(copy|list)$/.test(location.hash) ? location.hash.slice(1) : 'link', true);
 })();
 </script>
 </body>
