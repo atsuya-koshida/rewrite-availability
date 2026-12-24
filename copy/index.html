@@ -181,7 +181,7 @@ dialog .foot .main { flex: 1 1 180px; }
       <div class="row">
         <span class="label" id="l-band">時間帯</span>
         <div class="chips" id="bands" role="group" aria-labelledby="l-band">
-          <button class="chip" type="button" data-v="420-1380">すべて</button><button class="chip" type="button" data-v="420-720">午前</button><button class="chip" type="button" data-v="720-1080">午後</button><button class="chip" type="button" data-v="1080-1380">夜</button>
+          <button class="chip" type="button" data-v="420-1440">すべて</button><button class="chip" type="button" data-v="420-720">午前</button><button class="chip" type="button" data-v="720-1080">午後</button><button class="chip" type="button" data-v="1080-1440">夜</button>
         </div>
         <div class="band"><label><input type="checkbox" id="weekdayOn">平日</label><div class="pair" id="weekdayPair"><select class="input" id="weekdayFrom" aria-label="平日の何時から"></select><span>〜</span><select class="input" id="weekdayTo" aria-label="平日の何時まで"></select></div><span class="off" id="weekdayOff">出さない</span></div>
         <div class="band"><label><input type="checkbox" id="weekendOn">土日</label><div class="pair" id="weekendPair"><select class="input" id="weekendFrom" aria-label="土日の何時から"></select><span>〜</span><select class="input" id="weekendTo" aria-label="土日の何時まで"></select></div><span class="off" id="weekendOff">出さない</span></div>
@@ -250,7 +250,7 @@ dialog .foot .main { flex: 1 1 180px; }
 (function () {
   'use strict';
   var API = window.SCHEDULE_API;
-  var MIN = 60000, DAY = 86400000, OPEN = 420, CLOSE = 1380, AHEAD = 30, MAX_DAYS = 180;
+  var MIN = 60000, DAY = 86400000, OPEN = 420, CLOSE = 1440, AHEAD = 30, MAX_DAYS = 180;
   var PAGE = new URL('../1on1/', location.href).href;
   var $ = function (id) { return document.getElementById(id); };
 
@@ -269,6 +269,8 @@ dialog .foot .main { flex: 1 1 180px; }
   function write(key, v) { try { if (v === null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* 使えなくても困らない */ } }
 
   var saved = read('schedule-form') || {};
+  // 受付が23時までだった頃の「23:00まで」は、終わりまで選んだものとして24時に延ばす
+  if (saved.close !== CLOSE) [saved.weekday, saved.weekend].forEach(function (b) { if (b && b.to === 1380) b.to = CLOSE; });
   var F = {
     name: saved.name || 'コーチングセッション',
     minutes: saved.minutes === 60 ? 60 : 90,
@@ -279,7 +281,7 @@ dialog .foot .main { flex: 1 1 180px; }
   };
   F.to = plusDays(F.days);
   function band(b) { return b && b.from >= OPEN && b.to <= CLOSE ? { on: b.on !== false, from: b.from, to: b.to } : { on: true, from: OPEN, to: CLOSE }; }
-  function remember() { write('schedule-form', { name: F.name, minutes: F.minutes, days: F.days, weekday: F.weekday, weekend: F.weekend, once: F.once }); }
+  function remember() { write('schedule-form', { close: CLOSE, name: F.name, minutes: F.minutes, days: F.days, weekday: F.weekday, weekend: F.weekend, once: F.once }); }
 
   var intro = read('schedule-intro');        // 自分で直した文。null なら決まった文
   var token = read('schedule-token');
